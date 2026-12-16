@@ -29,10 +29,12 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 - **Host dashboard** (`/host`, HOST role only) — lists all of the host's properties (DRAFT included) with total/active/draft/inactive counts, cover photos, and status actions following the allowed transitions: `DRAFT → ACTIVE/INACTIVE`, `ACTIVE → INACTIVE`, `INACTIVE → ACTIVE`.
 - **Create & edit property** (`/host/properties/new`, `/host/properties/:id/edit`) — full property details form (title, description, location, address, price, guests, bedrooms, bathrooms, pool, turf) with client-side validation.
 - **Photo management** (`/host/properties/:id/edit`) — upload JPEG/PNG/WEBP (max 5 MB, up to 10 images), delete photos, and set the cover photo. Newly created properties start as `DRAFT`; first uploaded photo becomes the cover.
-- Route guards — logged-out users visiting `/host/**` are sent to `/login`, and GUEST accounts see a "Host account required" message.
+- **Reviews** — for `COMPLETED` bookings (marked automatically by the backend's daily completion job), the booking detail page shows a review form (1–5 stars + optional comment, max 1000 chars). Once reviewed, the booking shows the submitted review instead of the form. **My reviews** (`/reviews`) lists the user's reviews with property links, stars, comments and dates.
+- **Admin dashboard** (`/admin`, ADMIN only) — platform stats for users, properties, bookings and reviews (including average rating), plus a moderation form to approve a property by ID (sets status to `ACTIVE`).
+- Route guards — logged-out users visiting protected routes are sent to `/login`; GUEST accounts see "Host account required" on host pages, and non-ADMIN accounts see "Admin account required" on `/admin`.
 - Friendly 404 state for missing or non-public properties.
 
-> **Note:** In dev mode the backend returns `devOtp` in the OTP response, so the OTP screen shows it with a **Fill OTP** shortcut. Marking a booking `COMPLETED` and the review APIs are not implemented on the backend yet.
+> **Note:** In dev mode the backend returns `devOtp` in the OTP response, so the OTP screen shows it with a **Fill OTP** shortcut. The seeded admin account (dev) uses phone `9000000000`.
 
 ## Routes
 
@@ -43,11 +45,13 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 | `/login` | Phone + OTP login |
 | `/register` | Guest/Host registration with OTP verification |
 | `/bookings` | My bookings (logged-in users) |
-| `/bookings/:id` | Booking detail + cancel |
+| `/bookings/:id` | Booking detail, cancel, and review completed stays |
+| `/reviews` | My reviews (logged-in users) |
 | `/host` | Host dashboard (HOST only) |
 | `/host/bookings` | Booking requests on the host's properties |
 | `/host/properties/new` | Create a new property |
 | `/host/properties/:id/edit` | Edit property details, status, and photos |
+| `/admin` | Admin stats + property approval (ADMIN only) |
 
 ## Backend API
 
@@ -76,6 +80,10 @@ The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In dev
 | PATCH | `/api/bookings/{id}/cancel` | Guest cancels own booking |
 | GET | `/api/host/bookings` | Bookings on host's properties |
 | PATCH | `/api/host/bookings/{id}/confirm` | Host confirms or rejects a `PENDING` booking |
+| POST | `/api/bookings/{id}/review` | Review own `COMPLETED` booking (once) |
+| GET | `/api/reviews/my` | Reviews written by the logged-in user |
+| GET | `/api/admin/stats` | Admin dashboard counts + average rating |
+| PATCH | `/api/admin/properties/{id}/approve` | Admin approves a property (`ACTIVE`) |
 
 ## Getting Started
 
@@ -107,12 +115,15 @@ Open `http://localhost:5173` in your browser.
 ```
 src/
 ├── api/
+│   ├── admin.js               # Admin stats + property approval
 │   ├── client.js              # Axios instance, Bearer token interceptor
 │   ├── auth.js                # Register, OTP request/verify, /me
 │   ├── bookings.js            # Booking create/list/detail/cancel/host decision
 │   ├── host.js                # Host properties, status, image APIs
-│   └── properties.js          # Property/review/availability calls
+│   ├── properties.js          # Property/review/availability calls
+│   └── reviews.js             # Create booking review + my reviews
 ├── components/
+│   ├── AdminOnly.jsx          # Route guard for ADMIN-only pages
 │   ├── AvailabilityPanel.jsx  # Dates, guests, availability, price quote + booking
 │   ├── BookingCard.jsx        # Booking summary with cancel/confirm/reject actions
 │   ├── HostOnly.jsx           # Route guard for HOST-only pages
@@ -122,17 +133,20 @@ src/
 │   ├── PropertyImageManager.jsx # Upload/delete/set-cover photos
 │   ├── PropertyStatusActions.jsx # Publish/deactivate status buttons
 │   ├── RequireAuth.jsx        # Route guard for logged-in pages
+│   ├── ReviewForm.jsx         # Star rating + comment form
 │   └── ReviewsSection.jsx     # Paginated guest reviews
 ├── context/
 │   ├── AuthProvider.jsx       # Session state, /me restore, login/logout
 │   └── auth.js                # AuthContext + useAuth hook
 ├── pages/
+│   ├── AdminDashboardPage.jsx # /admin
 │   ├── BookingDetailPage.jsx  # /bookings/:id
 │   ├── HostBookingsPage.jsx   # /host/bookings
 │   ├── HostPropertiesPage.jsx # /host dashboard
 │   ├── HostPropertyFormPage.jsx # /host/properties/new + :id/edit
 │   ├── LoginPage.jsx          # /login
 │   ├── MyBookingsPage.jsx     # /bookings
+│   ├── MyReviewsPage.jsx      # /reviews
 │   ├── RegisterPage.jsx       # /register
 │   ├── PropertyDetailPage.jsx # /property/:id
 │   └── PropertyListPage.jsx   # /

@@ -8,7 +8,10 @@ import HostPropertyFormPage from './pages/HostPropertyFormPage'
 import HostBookingsPage from './pages/HostBookingsPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import BookingDetailPage from './pages/BookingDetailPage'
+import MyReviewsPage from './pages/MyReviewsPage'
+import AdminDashboardPage from './pages/AdminDashboardPage'
 import HostOnly from './components/HostOnly'
+import AdminOnly from './components/AdminOnly'
 import RequireAuth from './components/RequireAuth'
 import { useAuth } from './context/auth'
 import './App.css'
@@ -56,6 +59,11 @@ function NavAuth() {
       {user.role === 'HOST' && (
         <Link to="/host" className="btn btn-sm btn-outline-success book-btn">
           Host
+        </Link>
+      )}
+      {user.role === 'ADMIN' && (
+        <Link to="/admin" className="btn btn-sm btn-outline-success book-btn">
+          Admin
         </Link>
       )}
       <div className="nav-user">
@@ -117,6 +125,14 @@ export default function App() {
           }
         />
         <Route
+          path="/reviews"
+          element={
+            <RequireAuth>
+              <MyReviewsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/host"
           element={
             <HostOnly>
@@ -146,6 +162,14 @@ export default function App() {
             <HostOnly>
               <HostPropertyFormPage />
             </HostOnly>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AdminOnly>
+              <AdminDashboardPage />
+            </AdminOnly>
           }
         />
         <Route path="*" element={<NotFoundPage />} />

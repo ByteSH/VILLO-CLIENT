@@ -53,9 +53,14 @@ export default function MyBookingsPage() {
             Track your stay requests and upcoming trips.
           </p>
         </div>
-        <Link to="/" className="btn btn-outline-success book-btn">
-          Browse stays
-        </Link>
+        <div className="d-flex flex-wrap gap-2">
+          <Link to="/reviews" className="btn btn-outline-success book-btn">
+            My reviews
+          </Link>
+          <Link to="/" className="btn btn-outline-secondary book-btn">
+            Browse stays
+          </Link>
+        </div>
       </div>
 
       {notice && (

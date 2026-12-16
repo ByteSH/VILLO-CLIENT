@@ -1,19 +1,51 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { cancelBooking, getBooking } from '../api/bookings'
+import { getMyReviews } from '../api/reviews'
 import { useAuth } from '../context/auth'
 import { getApiErrorMessage } from '../utils/errors'
 import { formatDate, formatINR, formatLocalDate } from '../utils/format'
-import { bookingStatusClass, canGuestCancel, nightsBetween } from '../utils/booking'
+import {
+  bookingStatusClass,
+  canGuestCancel,
+  nightsBetween,
+} from '../utils/booking'
+import ReviewForm from '../components/ReviewForm'
 
 export default function BookingDetailPage() {
   const { id } = useParams()
   return <BookingDetail key={id} id={id} />
 }
 
+function ReviewSummary({ review }) {
+  return (
+    <div>
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span
+          className="rating-stars"
+          aria-label={`Rated ${review.rating} out of 5`}
+        >
+          {'★'.repeat(review.rating || 0)}
+          {'☆'.repeat(Math.max(0, 5 - (review.rating || 0)))}
+        </span>
+        <span className="text-muted small">{formatDate(review.createdAt)}</span>
+      </div>
+      {review.comment ? (
+        <p className="review-comment mb-2">{review.comment}</p>
+      ) : (
+        <p className="text-muted small fst-italic mb-2">No comment added.</p>
+      )}
+      <Link to="/reviews" className="back-link">
+        View all my reviews →
+      </Link>
+    </div>
+  )
+}
+
 function BookingDetail({ id }) {
   const { user } = useAuth()
   const [booking, setBooking] = useState(null)
+  const [existingReview, setExistingReview] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -25,9 +57,16 @@ function BookingDetail({ id }) {
   useEffect(() => {
     const controller = new AbortController()
 
-    getBooking(id, { signal: controller.signal })
-      .then((data) => {
-        setBooking(data)
+    Promise.all([
+      getBooking(id, { signal: controller.signal }),
+      getMyReviews({ signal: controller.signal }),
+    ])
+      .then(([bookingData, myReviews]) => {
+        setBooking(bookingData)
+        const list = Array.isArray(myReviews) ? myReviews : []
+        setExistingReview(
+          list.find((review) => review.bookingId === bookingData.id) || null,
+        )
         setLoading(false)
       })
       .catch((err) => {
@@ -112,6 +151,7 @@ function BookingDetail({ id }) {
   const nights = nightsBetween(booking.checkIn, booking.checkOut)
   const isGuest = user && booking.guestId === user.id
   const showCancel = isGuest && canGuestCancel(booking)
+  const showReviewSection = isGuest && booking.status === 'COMPLETED'
 
   return (
     <main className="container py-4 py-md-5">
@@ -121,16 +161,15 @@ function BookingDetail({ id }) {
 
       <header className="mb-4">
         <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-          <span
-            className={`badge ${bookingStatusClass(booking.status)}`}
-          >
+          <span className={`badge ${bookingStatusClass(booking.status)}`}>
             {booking.status}
           </span>
           <span className="text-muted small">Booking #{booking.id}</span>
         </div>
         <h1 className="villo-heading mb-2">{booking.propertyTitle}</h1>
         <p className="text-muted mb-0">
-          Guest: <span className="fw-semibold text-body">{booking.guestName}</span>
+          Guest:{' '}
+          <span className="fw-semibold text-body">{booking.guestName}</span>
         </p>
       </header>
 
@@ -184,6 +223,29 @@ function BookingDetail({ id }) {
               </div>
             </div>
           </section>
+
+          {showReviewSection && (
+            <section className="detail-section mt-4">
+              <h2 className="detail-section-title">Your review</h2>
+              {existingReview ? (
+                <ReviewSummary review={existingReview} />
+              ) : (
+                <>
+                  <p className="text-muted small mb-3">
+                    How was your stay? Your review will appear on the
+                    property page.
+                  </p>
+                  <ReviewForm
+                    bookingId={booking.id}
+                    onCreated={(review) => {
+                      setExistingReview(review)
+                      setNotice('Review submitted successfully.')
+                    }}
+                  />
+                </>
+              )}
+            </section>
+          )}
         </div>
 
         <div className="col-lg-4">
@@ -197,7 +259,9 @@ function BookingDetail({ id }) {
               {booking.status === 'CANCELLED' &&
                 'This booking has been cancelled.'}
               {booking.status === 'COMPLETED' &&
-                'This stay has been completed.'}
+                (existingReview
+                  ? 'This stay has been completed and reviewed.'
+                  : 'This stay has been completed. Share your experience!')}
             </p>
 
             <Link

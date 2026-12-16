@@ -361,6 +361,46 @@
   background: #f6f4ee;
 }
 
+.rating-input {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.1rem;
+}
+
+.rating-star-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #d9d3c4;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.rating-star-btn:hover,
+.rating-star-btn.is-active {
+  color: #d98e04;
+}
+
+.rating-star-btn:hover {
+  transform: scale(1.08);
+}
+
+.rating-star-btn:focus-visible {
+  outline: 2px solid var(--villo-green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.admin-approve-field {
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+
 .villo-heading {
   color: var(--villo-ink);
   font-family: 'Poppins', system-ui, sans-serif;

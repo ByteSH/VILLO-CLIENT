@@ -141,6 +141,15 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           </button>
         )}
 
+        {mode === 'guest' && booking.status === 'COMPLETED' && (
+          <Link
+            to={`/bookings/${booking.id}`}
+            className="btn btn-sm btn-success book-btn w-100"
+          >
+            Review stay
+          </Link>
+        )}
+
         {showHostDecision && (
           <div className="d-flex gap-2">
             <button
