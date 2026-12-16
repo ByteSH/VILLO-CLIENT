@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { checkPropertyAvailability } from '../api/properties'
+import { createBooking } from '../api/bookings'
+import { useAuth } from '../context/auth'
 import { getApiErrorMessage } from '../utils/errors'
 import {
   addDaysToInputValue,
@@ -8,22 +11,29 @@ import {
 } from '../utils/format'
 
 export default function AvailabilityPanel({ property }) {
+  const navigate = useNavigate()
+  const { user } = useAuth()
   const minCheckIn = toDateInputValue(new Date())
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
+  const [guests, setGuests] = useState('1')
   const [result, setResult] = useState(null)
   const [checkError, setCheckError] = useState(null)
   const [checking, setChecking] = useState(false)
+  const [bookingError, setBookingError] = useState(null)
+  const [booking, setBooking] = useState(false)
 
   const minCheckOut = checkIn
     ? addDaysToInputValue(checkIn, 1)
     : addDaysToInputValue(minCheckIn, 1)
+  const isOwnProperty = Boolean(user && property.host?.id === user.id)
 
   function handleCheckInChange(event) {
     const value = event.target.value
     setCheckIn(value)
     setResult(null)
     setCheckError(null)
+    setBookingError(null)
     if (checkOut && value && checkOut <= value) {
       setCheckOut(addDaysToInputValue(value, 1))
     }
@@ -33,6 +43,12 @@ export default function AvailabilityPanel({ property }) {
     setCheckOut(event.target.value)
     setResult(null)
     setCheckError(null)
+    setBookingError(null)
+  }
+
+  function handleGuestsChange(event) {
+    setGuests(event.target.value)
+    setBookingError(null)
   }
 
   async function handleCheckAvailability(event) {
@@ -51,6 +67,7 @@ export default function AvailabilityPanel({ property }) {
 
     setChecking(true)
     setCheckError(null)
+    setBookingError(null)
     setResult(null)
 
     try {
@@ -66,12 +83,64 @@ export default function AvailabilityPanel({ property }) {
     }
   }
 
-  function handleBook() {
-    window.alert(`Booking for "${property.title}" is coming soon.`)
+  async function handleBook() {
+    if (!user) {
+      navigate('/login', { state: { from: `/property/${property.id}` } })
+      return
+    }
+    if (isOwnProperty) {
+      setBookingError("You can't book your own property.")
+      return
+    }
+    if (!result?.available) {
+      setBookingError('Check availability for your dates first.')
+      return
+    }
+    const guestCount = Number(guests)
+    if (!Number.isInteger(guestCount) || guestCount < 1) {
+      setBookingError('Enter at least 1 guest.')
+      return
+    }
+    if (guestCount > property.maxGuests) {
+      setBookingError(
+        `This property allows up to ${property.maxGuests} guests.`,
+      )
+      return
+    }
+
+    setBooking(true)
+    setBookingError(null)
+    try {
+      const created = await createBooking({
+        propertyId: property.id,
+        checkIn,
+        checkOut,
+        guests: guestCount,
+      })
+      navigate('/bookings', {
+        state: {
+          flash: `Booking request for "${
+            created.propertyTitle || property.title
+          }" sent. Waiting for host confirmation.`,
+        },
+      })
+    } catch (err) {
+      const message = getApiErrorMessage(
+        err,
+        'Could not create booking. Please try again.',
+      )
+      setBookingError(message)
+      if (err?.response?.status === 409) {
+        setResult((previous) =>
+          previous ? { ...previous, available: false } : previous,
+        )
+      }
+    } finally {
+      setBooking(false)
+    }
   }
 
-  const nightsLabel =
-    result && result.nights === 1 ? 'night' : 'nights'
+  const nightsLabel = result && result.nights === 1 ? 'night' : 'nights'
 
   return (
     <aside className="availability-panel">
@@ -127,6 +196,22 @@ export default function AvailabilityPanel({ property }) {
           />
         </div>
 
+        <div className="mb-3">
+          <label htmlFor="guests" className="form-label small fw-semibold">
+            Guests
+          </label>
+          <input
+            id="guests"
+            type="number"
+            min="1"
+            max={property.maxGuests}
+            step="1"
+            className="form-control"
+            value={guests}
+            onChange={handleGuestsChange}
+          />
+        </div>
+
         {checkError && (
           <div className="alert alert-danger small py-2 mb-3" role="alert">
             {checkError}
@@ -136,7 +221,7 @@ export default function AvailabilityPanel({ property }) {
         <button
           type="submit"
           className="btn btn-outline-success book-btn w-100"
-          disabled={checking}
+          disabled={checking || booking}
         >
           {checking && (
             <span
@@ -177,13 +262,32 @@ export default function AvailabilityPanel({ property }) {
         </div>
       )}
 
-      {result?.available && (
+      {bookingError && (
+        <div className="alert alert-danger small py-2 mt-3 mb-0" role="alert">
+          {bookingError}
+        </div>
+      )}
+
+      {result?.available && isOwnProperty && (
+        <div className="alert alert-info small py-2 mt-3 mb-0">
+          This is your own property, so you can&apos;t book it.
+        </div>
+      )}
+
+      {result?.available && !isOwnProperty && (
         <button
           type="button"
           className="btn btn-success book-btn w-100 mt-3"
+          disabled={booking}
           onClick={handleBook}
         >
-          Book Property
+          {booking && (
+            <span
+              className="spinner-border spinner-border-sm me-2"
+              aria-hidden="true"
+            />
+          )}
+          {booking ? 'Booking...' : 'Book Property'}
         </button>
       )}
     </aside>

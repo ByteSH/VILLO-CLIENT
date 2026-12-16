@@ -1,17 +1,12 @@
-import axios from 'axios'
-
-const api = axios.create({
-  baseURL: '/api',
-  timeout: 10000,
-})
+import client from './client'
 
 export async function getProperties({ signal } = {}) {
-  const { data } = await api.get('/properties', { signal })
+  const { data } = await client.get('/properties', { signal })
   return data
 }
 
 export async function getProperty(id, { signal } = {}) {
-  const { data } = await api.get(`/properties/${id}`, { signal })
+  const { data } = await client.get(`/properties/${id}`, { signal })
   return data
 }
 
@@ -19,7 +14,7 @@ export async function getPropertyReviews(
   id,
   { page = 0, size = 5, signal } = {},
 ) {
-  const { data } = await api.get(`/properties/${id}/reviews`, {
+  const { data } = await client.get(`/properties/${id}/reviews`, {
     params: { page, size },
     signal,
   })
@@ -30,7 +25,7 @@ export async function checkPropertyAvailability(
   id,
   { checkIn, checkOut, signal } = {},
 ) {
-  const { data } = await api.get(`/properties/${id}/availability`, {
+  const { data } = await client.get(`/properties/${id}/availability`, {
     params: { checkIn, checkOut },
     signal,
   })

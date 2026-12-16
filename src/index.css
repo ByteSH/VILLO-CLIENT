@@ -3,6 +3,8 @@
   --villo-ink: #1f2a24;
   --villo-green: #2f6b4f;
   --villo-green-dark: #24543e;
+  --bs-font-sans-serif: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bs-body-font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 body {
@@ -12,9 +14,15 @@ body {
     radial-gradient(circle at top right, rgba(47, 107, 79, 0.08), transparent 45%),
     var(--villo-bg);
   color: var(--villo-ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, sans-serif;
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 #root {

@@ -1,6 +1,6 @@
 # VILLO — Client
 
-React frontend for **VILLO**, a village house booking platform for rural India. Guests can browse active village stays, view detailed property information and guest reviews, and check date-wise availability with an instant price quote.
+React frontend for **VILLO**, a village house booking platform for rural India. Guests can browse active village stays, view detailed property information and guest reviews, check date-wise availability with an instant price quote, and sign in with phone OTP.
 
 ## Tech Stack
 
@@ -10,6 +10,7 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 | Routing | React Router 7 |
 | HTTP | Axios |
 | Styling | Bootstrap 5 + custom CSS |
+| Font | Poppins (self-hosted via `@fontsource/poppins`) |
 | Lint | ESLint |
 
 ## Features
@@ -21,13 +22,36 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 - **Property detail** (`/property/:id`) — full property info with image gallery, description, amenities/facts, host info, and booking sidebar.
 - **Guest reviews** — paginated reviews (5 per page) loaded from the backend, newest first.
 - **Availability check** — pick check-in/check-out dates to check whether they are free and get a nights × price total quote. Shows green when available (with a **Book Property** button) and red when dates overlap an existing booking.
+- **Phone + OTP auth** (`/login`, `/register`) — register as `GUEST` or `HOST` with name + mobile number, request an OTP, verify it to receive a JWT. The session persists across reloads via `/api/auth/me`, and the navbar shows the signed-in user with role + logout. The token is stored in `localStorage` and attached as `Authorization: Bearer <token>` by an Axios interceptor.
+- **Booking flow** — on the property detail page, choose dates + guests, check availability, then **Book Property** sends a booking request (`POST /api/bookings`, starts as `PENDING`) and opens My bookings. Overlap conflicts (409) and validation errors are shown inline. Logged-out users are redirected to `/login` and sent back afterward; hosts cannot book their own property.
+- **My bookings** (`/bookings`, `/bookings/:id`) — list of the user's bookings with status badges (`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`), stay summary, booking detail page, and **Cancel booking** for future `PENDING`/`CONFIRMED` stays.
+- **Host booking requests** (`/host/bookings`) — bookings across the host's properties with Pending / Confirmed / Cancelled / Completed counts, plus **Confirm** and **Reject** actions for `PENDING` requests.
+- **Host dashboard** (`/host`, HOST role only) — lists all of the host's properties (DRAFT included) with total/active/draft/inactive counts, cover photos, and status actions following the allowed transitions: `DRAFT → ACTIVE/INACTIVE`, `ACTIVE → INACTIVE`, `INACTIVE → ACTIVE`.
+- **Create & edit property** (`/host/properties/new`, `/host/properties/:id/edit`) — full property details form (title, description, location, address, price, guests, bedrooms, bathrooms, pool, turf) with client-side validation.
+- **Photo management** (`/host/properties/:id/edit`) — upload JPEG/PNG/WEBP (max 5 MB, up to 10 images), delete photos, and set the cover photo. Newly created properties start as `DRAFT`; first uploaded photo becomes the cover.
+- Route guards — logged-out users visiting `/host/**` are sent to `/login`, and GUEST accounts see a "Host account required" message.
 - Friendly 404 state for missing or non-public properties.
 
-> **Note:** `Book Property` currently shows a placeholder message — the booking creation API (`POST /api/bookings`) is not implemented yet.
+> **Note:** In dev mode the backend returns `devOtp` in the OTP response, so the OTP screen shows it with a **Fill OTP** shortcut. Marking a booking `COMPLETED` and the review APIs are not implemented on the backend yet.
+
+## Routes
+
+| Path | Page |
+|---|---|
+| `/` | Property listing |
+| `/property/:id` | Property detail, reviews, availability |
+| `/login` | Phone + OTP login |
+| `/register` | Guest/Host registration with OTP verification |
+| `/bookings` | My bookings (logged-in users) |
+| `/bookings/:id` | Booking detail + cancel |
+| `/host` | Host dashboard (HOST only) |
+| `/host/bookings` | Booking requests on the host's properties |
+| `/host/properties/new` | Create a new property |
+| `/host/properties/:id/edit` | Edit property details, status, and photos |
 
 ## Backend API
 
-The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In development, Vite proxies `/api` requests to it (see `vite.config.js`), so no CORS configuration is needed.
+The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In development, Vite proxies `/api` requests to it (see `vite.config.js`), so no CORS configuration is needed. Override the proxy target with the `VITE_API_PROXY` environment variable if your backend runs elsewhere.
 
 | Method | Endpoint | Used for |
 |---|---|---|
@@ -35,6 +59,23 @@ The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In dev
 | GET | `/api/properties/{id}` | Property detail |
 | GET | `/api/properties/{id}/reviews?page=&size=` | Paginated reviews |
 | GET | `/api/properties/{id}/availability?checkIn=&checkOut=` | Date availability + price quote |
+| POST | `/api/auth/register` | Create GUEST/HOST account and send OTP |
+| POST | `/api/auth/login` | Request login OTP for an existing phone |
+| POST | `/api/auth/login/verify` | Verify OTP → access token + user |
+| GET | `/api/auth/me` | Restore current user from Bearer token |
+| GET | `/api/host/properties` | Host's own properties (DRAFT included) |
+| POST | `/api/properties` | Create property (starts as DRAFT) |
+| PUT | `/api/properties/{id}` | Update own property |
+| PATCH | `/api/properties/{id}/status` | Change property status |
+| POST | `/api/properties/{id}/images` | Upload property image (multipart `file`) |
+| DELETE | `/api/properties/{id}/images/{imageId}` | Delete property image |
+| PATCH | `/api/properties/{id}/images/{imageId}/cover` | Set cover image |
+| POST | `/api/bookings` | Create booking request (`PENDING`) |
+| GET | `/api/bookings/my` | Logged-in user's bookings |
+| GET | `/api/bookings/{id}` | Booking detail (guest or host) |
+| PATCH | `/api/bookings/{id}/cancel` | Guest cancels own booking |
+| GET | `/api/host/bookings` | Bookings on host's properties |
+| PATCH | `/api/host/bookings/{id}/confirm` | Host confirms or rejects a `PENDING` booking |
 
 ## Getting Started
 
@@ -66,22 +107,43 @@ Open `http://localhost:5173` in your browser.
 ```
 src/
 ├── api/
-│   └── properties.js          # Axios instance + property/review/availability calls
+│   ├── client.js              # Axios instance, Bearer token interceptor
+│   ├── auth.js                # Register, OTP request/verify, /me
+│   ├── bookings.js            # Booking create/list/detail/cancel/host decision
+│   ├── host.js                # Host properties, status, image APIs
+│   └── properties.js          # Property/review/availability calls
 ├── components/
-│   ├── AvailabilityPanel.jsx  # Date picker, availability check, price quote
+│   ├── AvailabilityPanel.jsx  # Dates, guests, availability, price quote + booking
+│   ├── BookingCard.jsx        # Booking summary with cancel/confirm/reject actions
+│   ├── HostOnly.jsx           # Route guard for HOST-only pages
+│   ├── OtpForm.jsx            # Shared OTP entry + resend + dev OTP helper
 │   ├── PropertyCard.jsx       # Listing card
 │   ├── PropertyGallery.jsx    # Cover image + thumbnails
+│   ├── PropertyImageManager.jsx # Upload/delete/set-cover photos
+│   ├── PropertyStatusActions.jsx # Publish/deactivate status buttons
+│   ├── RequireAuth.jsx        # Route guard for logged-in pages
 │   └── ReviewsSection.jsx     # Paginated guest reviews
+├── context/
+│   ├── AuthProvider.jsx       # Session state, /me restore, login/logout
+│   └── auth.js                # AuthContext + useAuth hook
 ├── pages/
+│   ├── BookingDetailPage.jsx  # /bookings/:id
+│   ├── HostBookingsPage.jsx   # /host/bookings
+│   ├── HostPropertiesPage.jsx # /host dashboard
+│   ├── HostPropertyFormPage.jsx # /host/properties/new + :id/edit
+│   ├── LoginPage.jsx          # /login
+│   ├── MyBookingsPage.jsx     # /bookings
+│   ├── RegisterPage.jsx       # /register
 │   ├── PropertyDetailPage.jsx # /property/:id
 │   └── PropertyListPage.jsx   # /
 ├── utils/
+│   ├── booking.js             # Status styles, nights, cancel eligibility
 │   ├── errors.js              # API error message helper
 │   └── format.js              # INR/date formatting helpers
-├── App.jsx                    # Navbar + routes
+├── App.jsx                    # Navbar (auth state) + routes
 ├── App.css
 ├── index.css
-└── main.jsx                   # Entry point (BrowserRouter + Bootstrap CSS)
+└── main.jsx                   # Entry point (BrowserRouter + AuthProvider + Bootstrap CSS)
 ```
 
 ## Related Repository
