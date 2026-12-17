@@ -15,9 +15,11 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 
 ## Features
 
-- **Property listing** (`/`) — responsive cards showing cover image, location, host, rating/review count, price per night, and guest capacity.
+- **Property listing** (`/`) — responsive cards showing cover image, location, host, rating/review count, price per night, guest capacity, and Pool / Turf amenity chips.
   - `ACTIVE` properties use a light green card and green status badge; `DRAFT` / `INACTIVE` use light red.
+  - **2-week availability dots** — each card shows the current week and next week (Mon–Sun), 14 days total: green dot = available, light red dot = booked (from `bookedDates`), muted dot = past date, ring = today. Works even when the API returns months of `bookedDates`; only the two-week window is rendered.
   - Booking button: red disabled **Booked** button when the property has an active booking (`PENDING` / `CONFIRMED`), green **Book Property** button when available.
+  - **Filter drawer** — slide-in panel with: city search + checkbox list (cities derived from the API response), price-per-night min/max range, guest-capacity min/max range, Pool/Turf (Any / Yes / No), status filter (default `ACTIVE`, options `ALL` / `DRAFT` / `INACTIVE`), rating sort (default / high-to-low / low-to-high), and an available-for-dates range that hides stays with a booked night in the selected range. Shows active filter count, live result count, clear-all, Esc/backdrop close, and empty state with clear filters.
   - Loading, empty, error + retry states.
 - **Property detail** (`/property/:id`) — full property info with image gallery, description, amenities/facts, host info, and booking sidebar.
 - **Guest reviews** — paginated reviews (5 per page) loaded from the backend, newest first.
@@ -124,8 +126,10 @@ src/
 │   └── reviews.js             # Create booking review + my reviews
 ├── components/
 │   ├── AdminOnly.jsx          # Route guard for ADMIN-only pages
+│   ├── AvailabilityCalendar.jsx # Two-week availability dots on property cards
 │   ├── AvailabilityPanel.jsx  # Dates, guests, availability, price quote + booking
 │   ├── BookingCard.jsx        # Booking summary with cancel/confirm/reject actions
+│   ├── FilterDrawer.jsx       # Home filter drawer (city, ranges, amenities, sort, dates)
 │   ├── HostOnly.jsx           # Route guard for HOST-only pages
 │   ├── OtpForm.jsx            # Shared OTP entry + resend + dev OTP helper
 │   ├── PropertyCard.jsx       # Listing card
@@ -152,6 +156,7 @@ src/
 │   └── PropertyListPage.jsx   # /
 ├── utils/
 │   ├── booking.js             # Status styles, nights, cancel eligibility
+│   ├── calendar.js            # Current + next week (14 days) builder
 │   ├── errors.js              # API error message helper
 │   └── format.js              # INR/date formatting helpers
 ├── App.jsx                    # Navbar (auth state) + routes

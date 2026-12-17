@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatINR } from '../utils/format'
+import AvailabilityCalendar from './AvailabilityCalendar'
 
 export default function PropertyCard({ property, onBook }) {
   const [imageFailed, setImageFailed] = useState(false)
@@ -18,6 +19,9 @@ export default function PropertyCard({ property, onBook }) {
     avgRating,
     reviewCount,
     bookingStatus,
+    pool = false,
+    turf = false,
+    bookedDates,
   } = property
 
   const isActive = status === 'ACTIVE'
@@ -66,13 +70,34 @@ export default function PropertyCard({ property, onBook }) {
           </h2>
           <p className="property-location">{location}</p>
 
-          <div className="property-meta mb-3">
+          <div className="property-meta mb-2">
             <span>Host: {hostName}</span>
             <span aria-hidden="true">•</span>
             <span>Up to {maxGuests} guests</span>
           </div>
 
-          <div className="property-rating mb-3">
+          <div className="property-amenities mb-2">
+            <span
+              className={`amenity-chip ${pool ? 'is-on' : 'is-off'}`}
+              aria-label={`Pool ${pool ? 'available' : 'not available'}`}
+            >
+              <span className="amenity-mark" aria-hidden="true">
+                {pool ? '✓' : '✕'}
+              </span>
+              Pool
+            </span>
+            <span
+              className={`amenity-chip ${turf ? 'is-on' : 'is-off'}`}
+              aria-label={`Turf ${turf ? 'available' : 'not available'}`}
+            >
+              <span className="amenity-mark" aria-hidden="true">
+                {turf ? '✓' : '✕'}
+              </span>
+              Turf
+            </span>
+          </div>
+
+          <div className="property-rating mb-1">
             {avgRating != null ? (
               <>
                 <span className="rating-star" aria-hidden="true">
@@ -90,7 +115,9 @@ export default function PropertyCard({ property, onBook }) {
             )}
           </div>
 
-          <div className="mt-auto d-flex align-items-end justify-content-between gap-3 flex-wrap">
+          <AvailabilityCalendar bookedDates={bookedDates} />
+
+          <div className="mt-auto pt-3 d-flex align-items-end justify-content-between gap-3 flex-wrap">
             <div className="property-price-wrap">
               <span className="property-price">
                 {formatINR(pricePerNight)}
