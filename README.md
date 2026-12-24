@@ -30,7 +30,7 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
   - **Amenities** — Pool / Turf checkboxes.
   - "N filters selected" pill, **Clear all filters** and **Apply filters** buttons. Changes apply only on Apply; Esc / backdrop / × closes and discards.
   - The Filters button shows a badge with the active drawer filter count.
-- **Queries button** — opens a modal that records a `SUPPORT_QUERY` query via `POST /api/queries` for logged-in users (sends phone number + query type; the backend also validates the phone from the JWT), and shows a call-support button ("Click here to call with the support team", team joins within 5 minutes). Update `SUPPORT_PHONE` in `src/components/QueriesModal.jsx` with the real number.
+- **Queries button** — opens a modal with a card-style button ("Click here to connect with our support team"). Clicking the card records a `SUPPORT_QUERY` via `POST /api/queries` (sends phone number + query type; backend also validates phone from JWT) and shows an animated success state: "Your request has been sent to our team".
 - **Week-range navigator (‹ ›)** — shows two visible week ranges and shifts every card's two-week availability client-side (no API call), staying within the 30-day `bookedDates` window returned by the list API.
 - **Property cards** — cover image, title, location, guest capacity, Pool/Turf chips, two-week availability (green = available, red = booked, muted = past, ring = today), price per night and **Book Property**.
 - Loading, empty, error + retry states, result count pill, and an empty-filter state with a **Clear filters** action.

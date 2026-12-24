@@ -1,7 +1,6 @@
 /*
- * Queries modal: records a SUPPORT_QUERY query via POST /api/queries for logged-in users
- * (phone number + query type are sent; backend also validates phone from the JWT) and shows
- * the call-support button. Update SUPPORT_PHONE with the real number before release.
+ * Queries modal: opens a support card; clicking the card records a SUPPORT_QUERY
+ * via POST /api/queries (phone from the logged-in user / JWT) and shows a success animation.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -9,12 +8,10 @@ import { createQuery } from '../api/queries'
 import { useAuth } from '../context/auth'
 import { getApiErrorMessage } from '../utils/errors'
 
-const SUPPORT_PHONE = '+919999999999'
-
 export default function QueriesModal({ onClose }) {
   const { user } = useAuth()
   const closeButtonRef = useRef(null)
-  const [status, setStatus] = useState(user ? 'sending' : 'login')
+  const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState(null)
 
   useEffect(() => {
@@ -31,27 +28,27 @@ export default function QueriesModal({ onClose }) {
     }
   }, [onClose])
 
-  useEffect(() => {
-    if (!user) return undefined
-    let cancelled = false
-    createQuery({ phone: user.phone, queryType: 'SUPPORT_QUERY' })
-      .then(() => {
-        if (!cancelled) setStatus('sent')
-      })
-      .catch((err) => {
-        if (cancelled) return
-        setStatus('error')
-        setErrorMessage(
-          getApiErrorMessage(
-            err,
-            'Could not record your query. Please call support instead.',
-          ),
-        )
-      })
-    return () => {
-      cancelled = true
+  async function handleConnect() {
+    if (!user) {
+      setStatus('login')
+      return
     }
-  }, [user])
+
+    setStatus('sending')
+    setErrorMessage(null)
+    try {
+      await createQuery({ phone: user.phone, queryType: 'SUPPORT_QUERY' })
+      setStatus('sent')
+    } catch (err) {
+      setStatus('error')
+      setErrorMessage(
+        getApiErrorMessage(
+          err,
+          'Could not send your request. Please try again.',
+        ),
+      )
+    }
+  }
 
   return (
     <div className="modal-root is-open">
@@ -70,52 +67,59 @@ export default function QueriesModal({ onClose }) {
           Queries
         </h2>
         <p className="modal-text">
-          Have a question about a stay, extra dates or a booking? Talk to our
-          support team.
+          Have a question about a stay, extra dates or a booking? Connect with
+          our support team.
         </p>
 
-        {status === 'sending' && (
-          <p className="query-status mb-0" role="status">
-            <span
-              className="spinner-border spinner-border-sm me-2"
-              aria-hidden="true"
-            />
-            Recording your query...
-          </p>
+        {status === 'sent' ? (
+          <div className="query-success" role="status">
+            <span className="query-success-icon" aria-hidden="true">
+              ✓
+            </span>
+            <div>
+              <div className="query-success-title">
+                Your request has been sent to our team
+              </div>
+              <p className="query-success-text mb-0">
+                Our support team will connect with you shortly.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="query-support-card"
+            onClick={handleConnect}
+            disabled={status === 'sending'}
+          >
+            <span className="query-support-icon" aria-hidden="true">
+              ☎
+            </span>
+            <span className="query-support-text">
+              <span className="query-support-title">
+                {status === 'sending'
+                  ? 'Connecting to support team...'
+                  : 'Click here to connect with our support team'}
+              </span>
+              <span className="query-support-sub">
+                {status === 'sending'
+                  ? 'Please wait...'
+                  : 'Our support team will join you on call within 5 minutes.'}
+              </span>
+            </span>
+          </button>
         )}
-        {status === 'sent' && (
-          <p className="query-status is-success mb-0" role="status">
-            Query recorded for {user?.phone || 'your account'}. Our support
-            team will get back to you.
-          </p>
-        )}
+
         {status === 'login' && (
-          <p className="query-status mb-0" role="status">
-            Login to record your query with your phone number, or call support
-            directly below.
+          <p className="query-status mt-2 mb-0" role="status">
+            Please login to send a request to our support team.
           </p>
         )}
         {status === 'error' && (
-          <div className="alert alert-danger small py-2 mb-0" role="alert">
+          <div className="alert alert-danger small py-2 mt-2 mb-0" role="alert">
             {errorMessage}
           </div>
         )}
-
-        <div className="query-call-box">
-          <button
-            type="button"
-            className="query-call-btn"
-            onClick={() => {
-              window.location.href = `tel:${SUPPORT_PHONE}`
-            }}
-          >
-            <span aria-hidden="true">☎</span>
-            Click here to call with the support team
-          </button>
-          <p className="query-call-text mb-0">
-            Our support team will join you on call within 5 minutes.
-          </p>
-        </div>
 
         <button
           ref={closeButtonRef}
