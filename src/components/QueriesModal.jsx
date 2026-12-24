@@ -1,7 +1,7 @@
 /*
- * Queries modal: records a CONTACT_SUPPORT query via POST /api/queries for logged-in users
- * (phone is resolved from the JWT on the backend) and shows the click-to-call support CTA.
- * Update SUPPORT_PHONE with the real number before release.
+ * Queries modal: records a SUPPORT_QUERY query via POST /api/queries for logged-in users
+ * (phone number + query type are sent; backend also validates phone from the JWT) and shows
+ * the call-support button. Update SUPPORT_PHONE with the real number before release.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -34,7 +34,7 @@ export default function QueriesModal({ onClose }) {
   useEffect(() => {
     if (!user) return undefined
     let cancelled = false
-    createQuery({ queryType: 'CONTACT_SUPPORT' })
+    createQuery({ phone: user.phone, queryType: 'SUPPORT_QUERY' })
       .then(() => {
         if (!cancelled) setStatus('sent')
       })
@@ -42,7 +42,10 @@ export default function QueriesModal({ onClose }) {
         if (cancelled) return
         setStatus('error')
         setErrorMessage(
-          getApiErrorMessage(err, 'Could not record your query. Please call support instead.'),
+          getApiErrorMessage(
+            err,
+            'Could not record your query. Please call support instead.',
+          ),
         )
       })
     return () => {
@@ -99,17 +102,19 @@ export default function QueriesModal({ onClose }) {
         )}
 
         <div className="query-call-box">
-          <span className="query-call-icon" aria-hidden="true">
-            ☎
-          </span>
-          <div>
-            <a href={`tel:${SUPPORT_PHONE}`} className="query-call-link">
-              Click here to call with the support team
-            </a>
-            <p className="query-call-text mb-0">
-              Our support team will join you on call within 5 minutes.
-            </p>
-          </div>
+          <button
+            type="button"
+            className="query-call-btn"
+            onClick={() => {
+              window.location.href = `tel:${SUPPORT_PHONE}`
+            }}
+          >
+            <span aria-hidden="true">☎</span>
+            Click here to call with the support team
+          </button>
+          <p className="query-call-text mb-0">
+            Our support team will join you on call within 5 minutes.
+          </p>
         </div>
 
         <button
