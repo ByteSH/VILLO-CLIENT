@@ -30,7 +30,7 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
   - **Amenities** — Pool / Turf checkboxes.
   - "N filters selected" pill, **Clear all filters** and **Apply filters** buttons. Changes apply only on Apply; Esc / backdrop / × closes and discards.
   - The Filters button shows a badge with the active drawer filter count.
-- **Queries button** — opens a modal with a click-to-call support action ("Click here to call with the support team", team joins within 5 minutes). Update `SUPPORT_PHONE` in `src/components/QueriesModal.jsx` with the real number.
+- **Queries button** — opens a modal that records a `CONTACT_SUPPORT` query via `POST /api/queries` for logged-in users (the backend resolves the phone number from the JWT), and shows a click-to-call support action ("Click here to call with the support team", team joins within 5 minutes). Update `SUPPORT_PHONE` in `src/components/QueriesModal.jsx` with the real number.
 - **Week-range navigator (‹ ›)** — shows two visible week ranges and shifts every card's two-week availability client-side (no API call), staying within the 30-day `bookedDates` window returned by the list API.
 - **Property cards** — cover image, title, location, guest capacity, Pool/Turf chips, two-week availability (green = available, red = booked, muted = past, ring = today), price per night and **Book Property**.
 - Loading, empty, error + retry states, result count pill, and an empty-filter state with a **Clear filters** action.
@@ -104,6 +104,7 @@ The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In dev
 | PATCH | `/api/bookings/{id}/cancel` | Guest cancels own booking |
 | GET | `/api/host/bookings` | Bookings on host's properties |
 | PATCH | `/api/host/bookings/{id}/confirm` | Host confirms or rejects a `PENDING` booking |
+| POST | `/api/queries` | Queries button: records a `CONTACT_SUPPORT` query (JWT; phone from token) |
 
 ## Getting Started
 
@@ -139,7 +140,8 @@ src/
 │   ├── auth.js                # Register, OTP request/verify, /me
 │   ├── bookings.js            # Booking create/list/detail/cancel/host decision
 │   ├── host.js                # Host properties + image APIs
-│   └── properties.js          # Property/availability calls
+│   ├── properties.js          # Property/availability calls
+│   └── queries.js             # Query button API (support query)
 ├── components/
 │   ├── AvailabilityCalendar.jsx # Two-week availability dots on property cards
 │   ├── AvailabilityPanel.jsx  # Calendar, dates and one-click booking sidebar
