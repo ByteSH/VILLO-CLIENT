@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Two-week availability grid for property cards (Mon-Sun x 14 days). Green = available, red = booked, muted = past, sky ring = today.
  */
 
@@ -73,7 +73,7 @@ export default function AvailabilityCalendar({
                 className={`calendar-day is-${status}${
                   day.isToday ? ' is-today' : ''
                 }`}
-                title={`${day.weekday}, ${dateText} â€” ${statusLabel}`}
+                title={`${day.weekday}, ${dateText} — ${statusLabel}`}
               >
                 <span
                   className="calendar-dot"

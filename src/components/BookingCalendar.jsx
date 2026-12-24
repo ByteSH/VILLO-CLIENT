@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Month calendar for bookings: month dropdown + arrows, available/booked/selected/in-range states, booked-range validation, clear-dates button, same-day deselect and out-of-window notice.
  */
 
@@ -122,7 +122,7 @@ export default function BookingCalendar({
           disabled={monthOffset <= 0}
           aria-label="Previous month"
         >
-          â€¹
+          ‹
         </button>
 
         <select
@@ -149,7 +149,7 @@ export default function BookingCalendar({
           disabled={monthOffset >= monthOptions.length - 1}
           aria-label="Next month"
         >
-          â€º
+          ›
         </button>
       </div>
 
@@ -174,7 +174,7 @@ export default function BookingCalendar({
             aria-label="Clear selected dates"
             title="Clear selected dates"
           >
-            âœ•
+            ✕
           </button>
         )}
       </div>
@@ -243,9 +243,9 @@ export default function BookingCalendar({
               type="button"
               className={classes}
               disabled={isPast || isBooked}
-              aria-label={`${dateText} â€” ${stateLabel}`}
+              aria-label={`${dateText} — ${stateLabel}`}
               aria-pressed={isSelected}
-              title={`${dateText} â€” ${stateLabel}`}
+              title={`${dateText} — ${stateLabel}`}
               onClick={() => handleDayClick(cell.value)}
             >
               {cell.day}

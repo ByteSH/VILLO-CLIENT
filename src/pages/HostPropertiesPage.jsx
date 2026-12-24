@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Host dashboard (/host): stats and the host's property list with edit links.
  */
 
@@ -168,7 +168,7 @@ export default function HostPropertiesPage() {
                           }`}
                         >
                           <span className="amenity-mark" aria-hidden="true">
-                            {property.pool ? 'âœ“' : 'âœ•'}
+                            {property.pool ? '✓' : '✕'}
                           </span>
                           Pool
                         </span>
@@ -178,7 +178,7 @@ export default function HostPropertiesPage() {
                           }`}
                         >
                           <span className="amenity-mark" aria-hidden="true">
-                            {property.turf ? 'âœ“' : 'âœ•'}
+                            {property.turf ? '✓' : '✕'}
                           </span>
                           Turf
                         </span>

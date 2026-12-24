@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Queries modal with a single click-to-call support CTA (team joins within 5 minutes). Update SUPPORT_PHONE with the real number before release.
  */
 
@@ -34,7 +34,7 @@ export default function QueriesModal({ onClose }) {
         aria-labelledby="queries-title"
       >
         <div className="modal-icon" aria-hidden="true">
-          â˜Ž
+          ☎
         </div>
         <h2 id="queries-title" className="modal-title">
           Queries
@@ -46,7 +46,7 @@ export default function QueriesModal({ onClose }) {
 
         <div className="query-call-box">
           <span className="query-call-icon" aria-hidden="true">
-            â˜Ž
+            ☎
           </span>
           <div>
             <a href={`tel:${SUPPORT_PHONE}`} className="query-call-link">

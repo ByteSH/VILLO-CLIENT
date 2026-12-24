@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Home search bar: villa name search, searchable city multi-select popover and a Filters button showing the active filter count.
  */
 
@@ -71,7 +71,7 @@ export default function FilterBar({
                 }`}
           </span>
           <span className="filter-caret" aria-hidden="true">
-            â–¾
+            ▾
           </span>
         </button>
 
@@ -140,7 +140,7 @@ export default function FilterBar({
             : 'Open filters'
         }
       >
-        <span aria-hidden="true">â˜°</span>
+        <span aria-hidden="true">☰</span>
         Filters
         {activeCount > 0 && (
           <span className="filter-count-badge">{activeCount}</span>

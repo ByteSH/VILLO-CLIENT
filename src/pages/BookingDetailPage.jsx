@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Booking detail page (/bookings/:id) with stay summary, price breakdown and guest cancel action.
  */
 
@@ -126,7 +126,7 @@ function BookingDetail({ id }) {
   return (
     <main className="container page-shell">
       <Link to="/bookings" className="back-link d-inline-flex mb-3">
-        â† Back to my bookings
+        ← Back to my bookings
       </Link>
 
       <header className="detail-header mb-4">

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Property detail page (/property/:id): compact layout with gallery, description, stay facts and the booking sidebar.
  */
 
@@ -96,7 +96,7 @@ function PropertyDetail({ id }) {
           </button>
         </div>
         <Link to="/" className="back-link">
-          â† Back to stays
+          ← Back to stays
         </Link>
       </main>
     )
@@ -109,7 +109,7 @@ function PropertyDetail({ id }) {
   return (
     <main className="container detail-page">
       <Link to="/" className="back-link d-inline-flex mb-2">
-        â† Back to stays
+        ← Back to stays
       </Link>
 
       <header className="detail-header mb-2">
@@ -117,12 +117,12 @@ function PropertyDetail({ id }) {
         <div className="d-flex flex-wrap align-items-center gap-2">
           <p className="detail-location mb-0">
             {location}
-            {property.address ? ` Â· ${property.address}` : ''}
+            {property.address ? ` · ${property.address}` : ''}
           </p>
           {property.pool && (
             <span className="amenity-chip is-on">
               <span className="amenity-mark" aria-hidden="true">
-                âœ“
+                ✓
               </span>
               Pool
             </span>
@@ -130,7 +130,7 @@ function PropertyDetail({ id }) {
           {property.turf && (
             <span className="amenity-chip is-on">
               <span className="amenity-mark" aria-hidden="true">
-                âœ“
+                ✓
               </span>
               Turf
             </span>
@@ -166,12 +166,12 @@ function PropertyDetail({ id }) {
                   </div>
                   <div className="fact-item">
                     <span className="fact-label">Bedrooms</span>
-                    <span className="fact-value">{property.bedrooms ?? 'â€”'}</span>
+                    <span className="fact-value">{property.bedrooms ?? '—'}</span>
                   </div>
                   <div className="fact-item">
                     <span className="fact-label">Bathrooms</span>
                     <span className="fact-value">
-                      {property.bathrooms ?? 'â€”'}
+                      {property.bathrooms ?? '—'}
                     </span>
                   </div>
                   <div className="fact-item">

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Property image gallery with previous/next arrow buttons and selectable thumbnails.
  */
 
@@ -55,7 +55,7 @@ export default function PropertyGallery({ images = [], title }) {
               onClick={showPrev}
               aria-label="Previous image"
             >
-              â€¹
+              ‹
             </button>
             <button
               type="button"
@@ -63,7 +63,7 @@ export default function PropertyGallery({ images = [], title }) {
               onClick={showNext}
               aria-label="Next image"
             >
-              â€º
+              ›
             </button>
           </>
         )}

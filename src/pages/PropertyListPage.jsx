@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Home/listing page (/): client-side search and filters, week-range navigator, cards and Queries modal.
  */
 
@@ -216,7 +216,7 @@ export default function PropertyListPage() {
                 disabled={weekOffset <= 0}
                 aria-label="Previous two weeks"
               >
-                â€¹
+                ‹
               </button>
               <div className="week-range-values">
                 <span className="week-range-chip">
@@ -233,7 +233,7 @@ export default function PropertyListPage() {
                 disabled={weekOffset >= maxWeekOffset}
                 aria-label="Next two weeks"
               >
-                â€º
+                ›
               </button>
             </div>
 

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Registration page (/register): name + phone + role (GUEST/HOST) with OTP verification.
  */
 
@@ -151,8 +151,8 @@ export default function RegisterPage() {
                 value={role}
                 onChange={(event) => setRole(event.target.value)}
               >
-                <option value="GUEST">Guest â€” find and book stays</option>
-                <option value="HOST">Host â€” list my property</option>
+                <option value="GUEST">Guest — find and book stays</option>
+                <option value="HOST">Host — list my property</option>
               </select>
             </div>
 

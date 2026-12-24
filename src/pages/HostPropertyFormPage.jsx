@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Create/edit property form (/host/properties/new and /:id/edit) with validation, plus photo manager on edit.
  */
 
@@ -254,7 +254,7 @@ function PropertyForm({ id }) {
           </button>
         </div>
         <Link to="/host" className="back-link">
-          â† Back to dashboard
+          ← Back to dashboard
         </Link>
       </main>
     )
@@ -263,7 +263,7 @@ function PropertyForm({ id }) {
   return (
     <main className="container page-shell host-page">
       <Link to="/host" className="back-link d-inline-flex mb-3">
-        â† Back to dashboard
+        ← Back to dashboard
       </Link>
 
       <div className="host-header">
@@ -275,7 +275,7 @@ function PropertyForm({ id }) {
           <p className="text-muted mb-0">
             {isEdit
               ? `Update details and photos for "${property.title}".`
-              : 'Save the basic details first â€” you can add photos right after.'}
+              : 'Save the basic details first — you can add photos right after.'}
           </p>
         </div>
       </div>
@@ -411,7 +411,7 @@ function PropertyForm({ id }) {
                 htmlFor="pricePerNight"
                 className="form-label small fw-semibold"
               >
-                Price per night (â‚¹) *
+                Price per night (₹) *
               </label>
               <input
                 id="pricePerNight"

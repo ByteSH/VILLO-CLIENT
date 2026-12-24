@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Booking summary card with status badge, stay details and role-based actions (cancel/confirm/reject).
  */
 
@@ -86,7 +86,7 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           <span>Booking #{booking.id}</span>
           {mode === 'host' && (
             <>
-              <span aria-hidden="true">â€¢</span>
+              <span aria-hidden="true">•</span>
               <span>Guest: {booking.guestName}</span>
             </>
           )}

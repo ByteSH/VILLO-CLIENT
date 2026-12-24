@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Two-week availability calendar helpers: weekday labels, week offset window, max offset and week range labels.
  */
 
@@ -83,12 +83,12 @@ export function formatWeekRange(startValue, endValue) {
   const endMonth = end.toLocaleDateString('en-IN', { month: 'short' })
 
   if (start.getMonth() === end.getMonth()) {
-    return `${startDay}â€“${endDay} ${endMonth}`
+    return `${startDay}–${endDay} ${endMonth}`
   }
-  return `${startDay} ${startMonth}â€“${endDay} ${endMonth}`
+  return `${startDay} ${startMonth}–${endDay} ${endMonth}`
 }
 
-/** Labels for the two visible week ranges, e.g. ["14â€“20 Dec", "21â€“27 Dec"]. */
+/** Labels for the two visible week ranges, e.g. ["14–20 Dec", "21–27 Dec"]. */
 export function getWeekRangeLabels(weekOffset = 0, now = new Date()) {
   const days = getTwoWeekDays([], weekOffset, now)
   return [

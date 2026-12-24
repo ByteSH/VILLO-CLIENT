@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Host booking requests page (/host/bookings) with status counts and confirm/reject actions.
  */
 
@@ -57,7 +57,7 @@ export default function HostBookingsPage() {
   return (
     <main className="container page-shell">
       <Link to="/host" className="back-link d-inline-flex mb-3">
-        â† Back to host dashboard
+        ← Back to host dashboard
       </Link>
 
       <div className="host-header">

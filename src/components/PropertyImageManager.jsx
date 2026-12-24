@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Host photo manager for uploading, deleting and choosing the cover image (max 10 images, 5 MB each).
  */
 
@@ -190,7 +190,7 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
         </button>
       </div>
       <p className="image-note mt-2 mb-0">
-        JPEG, PNG or WEBP Â· max 5 MB. The first photo becomes the cover; up to
+        JPEG, PNG or WEBP · max 5 MB. The first photo becomes the cover; up to
         10 images per property.
       </p>
 

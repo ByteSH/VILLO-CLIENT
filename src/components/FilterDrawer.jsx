@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Right-side filter drawer: budget slider, max guests, Pool/Turf checkboxes, draft state with Clear all / Apply, Esc and backdrop close.
  */
 
@@ -107,7 +107,7 @@ export default function FilterDrawer({
               aria-label="Close filters"
               onClick={onClose}
             >
-              Ã—
+              ×
             </button>
           </div>
         </header>
@@ -134,7 +134,7 @@ export default function FilterDrawer({
               }
             />
             <span className="filter-field-hint">
-              Price per night â€” up to {formatINR(effMaxPrice)}
+              Price per night — up to {formatINR(effMaxPrice)}
             </span>
           </section>
 

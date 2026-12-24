@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Listing card: cover image, title/location, guest capacity, Pool/Turf chips, two-week availability and price with Book Property action.
  */
 
@@ -60,7 +60,7 @@ export default function PropertyCard({ property, onBook, weekOffset = 0 }) {
               aria-label={`Pool ${pool ? 'available' : 'not available'}`}
             >
               <span className="amenity-mark" aria-hidden="true">
-                {pool ? 'âœ“' : 'âœ•'}
+                {pool ? '✓' : '✕'}
               </span>
               Pool
             </span>
@@ -69,7 +69,7 @@ export default function PropertyCard({ property, onBook, weekOffset = 0 }) {
               aria-label={`Turf ${turf ? 'available' : 'not available'}`}
             >
               <span className="amenity-mark" aria-hidden="true">
-                {turf ? 'âœ“' : 'âœ•'}
+                {turf ? '✓' : '✕'}
               </span>
               Turf
             </span>

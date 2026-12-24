@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Reusable OTP form: verify code, resend, and dev-only Fill OTP shortcut when the backend returns devOtp.
  */
 
@@ -98,7 +98,7 @@ export default function OtpForm({ phone, initialDevOtp, onBack }) {
         inputMode="numeric"
         autoComplete="one-time-code"
         className="form-control otp-input"
-        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢"
+        placeholder="••••••"
         maxLength={6}
         value={otp}
         onChange={handleOtpChange}
@@ -119,7 +119,7 @@ export default function OtpForm({ phone, initialDevOtp, onBack }) {
           className="btn btn-link p-0 text-decoration-none auth-link-btn"
           onClick={onBack}
         >
-          â† Change number
+          ← Change number
         </button>
         <button
           type="button"
