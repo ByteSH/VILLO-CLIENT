@@ -1,15 +1,18 @@
 /*
- * Queries modal: opens a support card; clicking the card records a SUPPORT_QUERY
- * via POST /api/queries (phone from the logged-in user / JWT) and shows a success animation.
+ * Queries modal: opens a support card; clicking the card records a CONTACT_SUPPORT
+ * query via POST /api/queries (body only has queryType; phone comes from JWT) and shows
+ * a success animation.
  */
 
 import { useEffect, useRef, useState } from 'react'
 import { createQuery } from '../api/queries'
 import { useAuth } from '../context/auth'
+import { useToast } from '../context/toast'
 import { getApiErrorMessage } from '../utils/errors'
 
 export default function QueriesModal({ onClose }) {
   const { user } = useAuth()
+  const { showToast } = useToast()
   const closeButtonRef = useRef(null)
   const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState(null)
@@ -37,16 +40,17 @@ export default function QueriesModal({ onClose }) {
     setStatus('sending')
     setErrorMessage(null)
     try {
-      await createQuery({ phone: user.phone, queryType: 'SUPPORT_QUERY' })
+      await createQuery({ queryType: 'CONTACT_SUPPORT' })
       setStatus('sent')
+      showToast('Your request has been sent to our team.', 'success')
     } catch (err) {
-      setStatus('error')
-      setErrorMessage(
-        getApiErrorMessage(
-          err,
-          'Could not send your request. Please try again.',
-        ),
+      const message = getApiErrorMessage(
+        err,
+        'Could not send your request. Please try again.',
       )
+      setStatus('error')
+      setErrorMessage(message)
+      showToast(message, 'error')
     }
   }
 

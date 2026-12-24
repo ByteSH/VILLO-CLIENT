@@ -31,11 +31,12 @@ export default function HostOnly({ children }) {
   if (user.role !== 'HOST') {
     return (
       <main className="container py-5">
-        <div className="state-box text-center py-5 px-3">
+        <div className="state-box text-center py-5 px-3 mx-auto" style={{ maxWidth: 520 }}>
           <h1 className="villo-heading mb-2">Host account required</h1>
           <p className="text-muted mb-4">
-            You are signed in as a guest. Log in with a host account to manage
-            properties.
+            Owner/Host accounts are created by the VILLO team. You cannot
+            self-register as a host — request an owner account from the login
+            page and our team will contact you.
           </p>
           <Link className="btn btn-success book-btn" to="/">
             Back to stays

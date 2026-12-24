@@ -1,5 +1,5 @@
 ﻿/*
- * Public property APIs: listing, detail, and date-range availability check.
+ * Public property APIs: listing and detail (includes bookedDates used for client-side date checks).
  */
 
 import client from './client'
@@ -11,16 +11,5 @@ export async function getProperties({ signal } = {}) {
 
 export async function getProperty(id, { signal } = {}) {
   const { data } = await client.get(`/properties/${id}`, { signal })
-  return data
-}
-
-export async function checkPropertyAvailability(
-  id,
-  { checkIn, checkOut, signal } = {},
-) {
-  const { data } = await client.get(`/properties/${id}/availability`, {
-    params: { checkIn, checkOut },
-    signal,
-  })
   return data
 }

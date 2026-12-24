@@ -10,6 +10,7 @@ import {
   updateProperty,
 } from '../api/host'
 import { getApiErrorMessage } from '../utils/errors'
+import { useToast } from '../context/toast'
 import PropertyImageManager from '../components/PropertyImageManager'
 
 const EMPTY_FORM = {
@@ -93,6 +94,7 @@ export default function HostPropertyFormPage() {
 }
 
 function PropertyForm({ id }) {
+  const { showToast } = useToast()
   const isEdit = Boolean(id)
   const navigate = useNavigate()
   const location = useLocation()
@@ -188,17 +190,22 @@ function PropertyForm({ id }) {
         setProperty(updated)
         setForm(toFormValues(updated))
         setNotice('Property updated successfully.')
+        showToast('Property updated successfully.', 'success')
       } else {
         const created = await createProperty(payload)
+        showToast('Property created successfully.', 'success')
         navigate(`/host/properties/${created.id}/edit`, {
           replace: true,
           state: { justCreated: true },
         })
       }
     } catch (err) {
-      setError(
-        getApiErrorMessage(err, 'Could not save the property. Please try again.'),
+      const message = getApiErrorMessage(
+        err,
+        'Could not save the property. Please try again.',
       )
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setSaving(false)
     }

@@ -1,5 +1,6 @@
 /*
- * Registration page (/register): name + phone + role (GUEST/HOST) with OTP verification.
+ * Registration page (/register): guest sign-up with name + phone + OTP verification.
+ * Owner/Host accounts are created by the VILLO team (request via OwnerRequestModal).
  */
 
 import { useState } from 'react'
@@ -8,6 +9,7 @@ import { registerUser } from '../api/auth'
 import { useAuth } from '../context/auth'
 import { getApiErrorMessage } from '../utils/errors'
 import OtpForm from '../components/OtpForm'
+import OwnerRequestModal from '../components/OwnerRequestModal'
 
 export default function RegisterPage() {
   const { user, initializing } = useAuth()
@@ -16,10 +18,10 @@ export default function RegisterPage() {
 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
-  const [role, setRole] = useState('GUEST')
   const [otpSent, setOtpSent] = useState(null)
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [ownerRequestOpen, setOwnerRequestOpen] = useState(false)
 
   if (initializing) {
     return (
@@ -37,7 +39,13 @@ export default function RegisterPage() {
   }
 
   if (user) {
-    return <Navigate to={from} replace />
+    const target =
+      from && from !== '/'
+        ? from
+        : user.role === 'HOST'
+          ? '/host'
+          : '/'
+    return <Navigate to={target} replace />
   }
 
   async function handleSubmit(event) {
@@ -60,7 +68,6 @@ export default function RegisterPage() {
       const data = await registerUser({
         name: trimmedName,
         phone: phoneValue,
-        role,
       })
       setOtpSent(data)
     } catch (err) {
@@ -141,21 +148,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div className="mb-3">
-              <label htmlFor="role" className="form-label small fw-semibold">
-                I am joining as
-              </label>
-              <select
-                id="role"
-                className="form-select"
-                value={role}
-                onChange={(event) => setRole(event.target.value)}
-              >
-                <option value="GUEST">Guest — find and book stays</option>
-                <option value="HOST">Host — list my property</option>
-              </select>
-            </div>
-
             <button
               type="submit"
               className="btn btn-success book-btn w-100 mt-2"
@@ -166,10 +158,37 @@ export default function RegisterPage() {
           </form>
         )}
 
+        <div className="auth-owner-box">
+          <p className="auth-owner-note mb-2">
+            Owner/Host accounts are created by the VILLO team. You cannot
+            self-register as a host.
+          </p>
+          <div className="d-flex flex-column flex-sm-row gap-2">
+            <button
+              type="button"
+              className="btn btn-outline-success book-btn flex-fill"
+              onClick={() => setOwnerRequestOpen(true)}
+            >
+              Request for Owner / Host
+            </button>
+            <Link
+              to="/login"
+              state={{ from, ownerMode: true }}
+              className="btn btn-outline-secondary book-btn flex-fill"
+            >
+              Owner Login
+            </Link>
+          </div>
+        </div>
+
         <p className="auth-switch mb-0">
           Already have an account? <Link to="/login" state={{ from }}>Login</Link>
         </p>
       </div>
+
+      {ownerRequestOpen && (
+        <OwnerRequestModal onClose={() => setOwnerRequestOpen(false)} />
+      )}
     </main>
   )
 }

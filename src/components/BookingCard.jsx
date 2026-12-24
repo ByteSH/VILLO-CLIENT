@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cancelBooking, decideHostBooking } from '../api/bookings'
+import { useToast } from '../context/toast'
 import { getApiErrorMessage } from '../utils/errors'
 import { formatINR, formatLocalDate } from '../utils/format'
 import {
@@ -15,6 +16,7 @@ import {
 } from '../utils/booking'
 
 export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
+  const { showToast } = useToast()
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
 
@@ -28,8 +30,11 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
     try {
       const updated = await cancelBooking(booking.id)
       onUpdated?.(updated)
+      showToast(`Booking #${updated.id} cancelled.`, 'success')
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not cancel booking.'))
+      const message = getApiErrorMessage(err, 'Could not cancel booking.')
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setBusy(null)
     }
@@ -47,8 +52,16 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
     try {
       const updated = await decideHostBooking(booking.id, targetStatus)
       onUpdated?.(updated)
+      showToast(
+        `Booking #${updated.id} ${
+          targetStatus === 'CONFIRMED' ? 'confirmed' : 'rejected'
+        }.`,
+        'success',
+      )
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not update booking.'))
+      const message = getApiErrorMessage(err, 'Could not update booking.')
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setBusy(null)
     }

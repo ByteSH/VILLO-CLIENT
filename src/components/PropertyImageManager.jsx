@@ -9,12 +9,14 @@ import {
   uploadPropertyImage,
 } from '../api/host'
 import { getProperty } from '../api/properties'
+import { useToast } from '../context/toast'
 import { getApiErrorMessage } from '../utils/errors'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
 export default function PropertyImageManager({ property, onPropertyChange }) {
+  const { showToast } = useToast()
   const fileInputRef = useRef(null)
   const [images, setImages] = useState([])
   const [loadingImages, setLoadingImages] = useState(true)
@@ -81,8 +83,11 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
       setSelectedFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
       setNotice('Image uploaded successfully.')
+      showToast('Image uploaded successfully.', 'success')
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not upload image.'))
+      const message = getApiErrorMessage(err, 'Could not upload image.')
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setUploading(false)
     }
@@ -114,8 +119,11 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
         onPropertyChange?.({ coverImage: nextCoverUrl })
       }
       setNotice('Image deleted.')
+      showToast('Image deleted.', 'success')
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not delete image.'))
+      const message = getApiErrorMessage(err, 'Could not delete image.')
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setBusyImageId(null)
     }
@@ -135,8 +143,11 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
       )
       onPropertyChange?.({ coverImage: updated.url })
       setNotice('Cover photo updated.')
+      showToast('Cover photo updated.', 'success')
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not update cover photo.'))
+      const message = getApiErrorMessage(err, 'Could not update cover photo.')
+      setError(message)
+      showToast(message, 'error')
     } finally {
       setBusyImageId(null)
     }

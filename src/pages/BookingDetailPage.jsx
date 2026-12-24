@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { cancelBooking, getBooking } from '../api/bookings'
 import { useAuth } from '../context/auth'
+import { useToast } from '../context/toast'
 import { getApiErrorMessage } from '../utils/errors'
 import { formatDate, formatINR, formatLocalDate } from '../utils/format'
 import {
@@ -22,6 +23,7 @@ export default function BookingDetailPage() {
 
 function BookingDetail({ id }) {
   const { user } = useAuth()
+  const { showToast } = useToast()
   const [booking, setBooking] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
@@ -67,8 +69,11 @@ function BookingDetail({ id }) {
       const updated = await cancelBooking(booking.id)
       setBooking(updated)
       setNotice('Booking cancelled successfully.')
+      showToast('Booking cancelled successfully.', 'success')
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Could not cancel booking.'))
+      const message = getApiErrorMessage(err, 'Could not cancel booking.')
+      setActionError(message)
+      showToast(message, 'error')
     } finally {
       setBusyCancel(false)
     }

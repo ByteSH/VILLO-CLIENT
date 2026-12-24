@@ -1,23 +1,26 @@
 ﻿/*
- * Property detail booking sidebar: month calendar, check-in/check-out inputs and a one-click Book Property flow (availability check then create booking).
+ * Property detail booking sidebar: month calendar, check-in/check-out inputs,
+ * local date/price validation using property.bookedDates, and a one-click Book Property flow.
  */
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { checkPropertyAvailability } from '../api/properties'
 import { createBooking } from '../api/bookings'
 import { useAuth } from '../context/auth'
+import { useToast } from '../context/toast'
 import { getApiErrorMessage } from '../utils/errors'
 import {
   addDaysToInputValue,
   formatINR,
   toDateInputValue,
 } from '../utils/format'
+import { nightsBetween } from '../utils/booking'
 import BookingCalendar from './BookingCalendar'
 
 export default function AvailabilityPanel({ property }) {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { showToast } = useToast()
   const minCheckIn = toDateInputValue(new Date())
 
   const [checkIn, setCheckIn] = useState('')
@@ -29,7 +32,6 @@ export default function AvailabilityPanel({ property }) {
   const minCheckOut = checkIn
     ? addDaysToInputValue(checkIn, 1)
     : addDaysToInputValue(minCheckIn, 1)
-  const isOwnProperty = Boolean(user && property.host?.id === user.id)
 
   function resetFeedback() {
     setUnavailable(false)
@@ -39,12 +41,6 @@ export default function AvailabilityPanel({ property }) {
   function handleCalendarChange({ checkIn: nextCheckIn, checkOut: nextCheckOut }) {
     setCheckIn(nextCheckIn)
     setCheckOut(nextCheckOut)
-    resetFeedback()
-  }
-
-  function handleClearDates() {
-    setCheckIn('')
-    setCheckOut('')
     resetFeedback()
   }
 
@@ -62,6 +58,13 @@ export default function AvailabilityPanel({ property }) {
     resetFeedback()
   }
 
+  const nights =
+    checkIn && checkOut && checkOut > checkIn
+      ? nightsBetween(checkIn, checkOut)
+      : 0
+  const estimatedTotal = nights * Number(property.pricePerNight || 0)
+  const hasValidPreview = nights > 0
+
   async function handleBook(event) {
     event.preventDefault()
 
@@ -70,42 +73,42 @@ export default function AvailabilityPanel({ property }) {
       setBookingError('Select your check-in and check-out dates on the calendar.')
       return
     }
+    if (checkIn < minCheckIn) {
+      setUnavailable(false)
+      setBookingError('Check-in cannot be in the past.')
+      return
+    }
     if (checkOut <= checkIn) {
       setUnavailable(false)
       setBookingError('Check-out must be after check-in.')
+      return
+    }
+    if (1 > Number(property.maxGuests)) {
+      setUnavailable(false)
+      setBookingError(
+        `This property allows up to ${property.maxGuests} guests.`,
+      )
       return
     }
     if (!user) {
       navigate('/login', { state: { from: `/property/${property.id}` } })
       return
     }
-    if (isOwnProperty) {
-      setUnavailable(false)
-      setBookingError("You can't book your own property.")
+
+    const bookedDates = Array.isArray(property.bookedDates)
+      ? property.bookedDates
+      : []
+    if (bookedDates.some((date) => date >= checkIn && date < checkOut)) {
+      setUnavailable(true)
+      setBookingError(
+        'Selected dates include booked nights. Please choose different dates.',
+      )
       return
     }
 
     setSubmitting(true)
     setBookingError(null)
     setUnavailable(false)
-
-    let availability
-    try {
-      availability = await checkPropertyAvailability(property.id, {
-        checkIn,
-        checkOut,
-      })
-    } catch (err) {
-      setBookingError(getApiErrorMessage(err, 'Could not check availability.'))
-      setSubmitting(false)
-      return
-    }
-
-    if (!availability?.available) {
-      setUnavailable(true)
-      setSubmitting(false)
-      return
-    }
 
     try {
       const created = await createBooking({
@@ -114,23 +117,23 @@ export default function AvailabilityPanel({ property }) {
         checkOut,
         guests: 1,
       })
+      const title = created.propertyTitle || property.title
+      showToast(`Booking request sent for "${title}".`, 'success')
       navigate('/bookings', {
         state: {
-          flash: `Booking request for "${
-            created.propertyTitle || property.title
-          }" sent. Waiting for host confirmation.`,
+          flash: `Booking request for "${title}" sent. Waiting for host confirmation.`,
         },
       })
     } catch (err) {
-      setBookingError(
-        getApiErrorMessage(
-          err,
-          'Could not create booking. Please try again.',
-        ),
+      const message = getApiErrorMessage(
+        err,
+        'Could not create booking. Please try again.',
       )
+      setBookingError(message)
       if (err?.response?.status === 409) {
         setUnavailable(true)
       }
+      showToast(message, 'error')
     } finally {
       setSubmitting(false)
     }
@@ -155,7 +158,11 @@ export default function AvailabilityPanel({ property }) {
         checkIn={checkIn}
         checkOut={checkOut}
         onChange={handleCalendarChange}
-        onClear={handleClearDates}
+        onClear={() => {
+          setCheckIn('')
+          setCheckOut('')
+          resetFeedback()
+        }}
       />
 
       <div className="booking-date-row">
@@ -187,9 +194,25 @@ export default function AvailabilityPanel({ property }) {
         </div>
       </div>
 
+      {hasValidPreview && (
+        <div className="booking-preview">
+          <div className="booking-preview-row">
+            <span>
+              {formatINR(property.pricePerNight)} × {nights}{' '}
+              {nights === 1 ? 'night' : 'nights'}
+            </span>
+            <span>{formatINR(estimatedTotal)}</span>
+          </div>
+          <div className="booking-preview-row is-total">
+            <span>Estimated total</span>
+            <span>{formatINR(estimatedTotal)}</span>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={handleBook} noValidate>
         {bookingError && (
-          <div className="alert alert-danger small py-2 mt-3 mb-3" role="alert">
+          <div className="alert alert-danger small py-2 mt-3 mb-0" role="alert">
             {bookingError}
           </div>
         )}

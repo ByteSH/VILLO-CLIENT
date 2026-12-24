@@ -3,7 +3,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { useLocation, Link, Route, Routes } from 'react-router-dom'
 import PropertyListPage from './pages/PropertyListPage'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import LoginPage from './pages/LoginPage'
@@ -14,6 +14,7 @@ import HostBookingsPage from './pages/HostBookingsPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import BookingDetailPage from './pages/BookingDetailPage'
 import HostOnly from './components/HostOnly'
+import HostLayout from './components/HostLayout'
 import RequireAuth from './components/RequireAuth'
 import { useAuth } from './context/auth'
 import './App.css'
@@ -172,18 +173,25 @@ function NavAuth() {
 }
 
 export default function App() {
+  const { user } = useAuth()
+  const location = useLocation()
+  const inHostShell =
+    location.pathname.startsWith('/host') && user?.role === 'HOST'
+
   return (
     <>
-      <header className="villo-navbar">
-        <div className="container d-flex align-items-center justify-content-between gap-2 py-3">
-          <Link className="villo-brand" to="/">
-            VILLO
-          </Link>
-          <div className="d-flex align-items-center gap-3">
-            <NavAuth />
+      {!inHostShell && (
+        <header className="villo-navbar">
+          <div className="container d-flex align-items-center justify-content-between gap-2 py-3">
+            <Link className="villo-brand" to="/">
+              VILLO
+            </Link>
+            <div className="d-flex align-items-center gap-3">
+              <NavAuth />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <Routes>
         <Route path="/" element={<PropertyListPage />} />
@@ -210,7 +218,9 @@ export default function App() {
           path="/host"
           element={
             <HostOnly>
-              <HostPropertiesPage />
+              <HostLayout>
+                <HostPropertiesPage />
+              </HostLayout>
             </HostOnly>
           }
         />
@@ -218,7 +228,9 @@ export default function App() {
           path="/host/bookings"
           element={
             <HostOnly>
-              <HostBookingsPage />
+              <HostLayout>
+                <HostBookingsPage />
+              </HostLayout>
             </HostOnly>
           }
         />
@@ -226,7 +238,9 @@ export default function App() {
           path="/host/properties/new"
           element={
             <HostOnly>
-              <HostPropertyFormPage />
+              <HostLayout>
+                <HostPropertyFormPage />
+              </HostLayout>
             </HostOnly>
           }
         />
@@ -234,7 +248,9 @@ export default function App() {
           path="/host/properties/:id/edit"
           element={
             <HostOnly>
-              <HostPropertyFormPage />
+              <HostLayout>
+                <HostPropertyFormPage />
+              </HostLayout>
             </HostOnly>
           }
         />

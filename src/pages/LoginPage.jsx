@@ -1,5 +1,6 @@
 /*
  * Login page (/login): phone number -> OTP request -> OTP verification.
+ * Same flow works for GUEST and existing HOST accounts ("Login as Owner" just switches the helper text).
  */
 
 import { useState } from 'react'
@@ -8,6 +9,7 @@ import { requestLoginOtp } from '../api/auth'
 import { useAuth } from '../context/auth'
 import { getApiErrorMessage } from '../utils/errors'
 import OtpForm from '../components/OtpForm'
+import OwnerRequestModal from '../components/OwnerRequestModal'
 
 export default function LoginPage() {
   const { user, initializing } = useAuth()
@@ -18,6 +20,10 @@ export default function LoginPage() {
   const [otpSent, setOtpSent] = useState(null)
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [ownerMode, setOwnerMode] = useState(
+    Boolean(location.state?.ownerMode),
+  )
+  const [ownerRequestOpen, setOwnerRequestOpen] = useState(false)
 
   if (initializing) {
     return (
@@ -35,7 +41,13 @@ export default function LoginPage() {
   }
 
   if (user) {
-    return <Navigate to={from} replace />
+    const target =
+      from && from !== '/'
+        ? from
+        : user.role === 'HOST'
+          ? '/host'
+          : '/'
+    return <Navigate to={target} replace />
   }
 
   async function handleSubmit(event) {
@@ -61,10 +73,13 @@ export default function LoginPage() {
   return (
     <main className="auth-wrap">
       <div className="auth-card">
-        <h1 className="auth-title">Welcome back</h1>
+        <h1 className="auth-title">
+          {ownerMode ? 'Owner login' : 'Welcome back'}
+        </h1>
         <p className="auth-subtitle">
-          Login with your mobile number — we will send you a one-time
-          password.
+          {ownerMode
+            ? 'Use your VILLO owner mobile number — we will send you a one-time password.'
+            : 'Login with your mobile number — we will send you a one-time password.'}
         </p>
 
         {otpSent ? (
@@ -116,10 +131,54 @@ export default function LoginPage() {
           </form>
         )}
 
+        <div className="auth-owner-box">
+          {otpSent ? null : ownerMode ? (
+            <button
+              type="button"
+              className="btn btn-outline-secondary book-btn w-100"
+              onClick={() => {
+                setOwnerMode(false)
+                setError(null)
+              }}
+            >
+              Back to normal login
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline-success book-btn w-100"
+              onClick={() => {
+                setOwnerMode(true)
+                setError(null)
+              }}
+            >
+              Login as Owner
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-link p-0 auth-link-btn mt-2 d-block mx-auto"
+            onClick={() => setOwnerRequestOpen(true)}
+          >
+            Request for Owner / Create Owner Account
+          </button>
+          <p className="auth-owner-note mt-2 mb-0">
+            Owner/Host accounts are created by the VILLO team. You cannot
+            self-register as a host.
+          </p>
+        </div>
+
         <p className="auth-switch mb-0">
-          New to VILLO? <Link to="/register" state={{ from }}>Create an account</Link>
+          New to VILLO?{' '}
+          <Link to="/register" state={{ from }}>
+            Create an account
+          </Link>
         </p>
       </div>
+
+      {ownerRequestOpen && (
+        <OwnerRequestModal onClose={() => setOwnerRequestOpen(false)} />
+      )}
     </main>
   )
 }
