@@ -1,10 +1,12 @@
+﻿/*
+ * Property detail page (/property/:id): compact layout with gallery, description, stay facts and the booking sidebar.
+ */
+
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProperty } from '../api/properties'
 import { getApiErrorMessage } from '../utils/errors'
-import { formatDate } from '../utils/format'
 import PropertyGallery from '../components/PropertyGallery'
-import ReviewsSection from '../components/ReviewsSection'
 import AvailabilityPanel from '../components/AvailabilityPanel'
 
 export default function PropertyDetailPage() {
@@ -65,7 +67,7 @@ function PropertyDetail({ id }) {
         <div className="state-box text-center py-5 px-3">
           <h1 className="villo-heading mb-2">Property not found</h1>
           <p className="text-muted mb-4">
-            This stay does not exist or is not available publicly.
+            This stay may have been removed or the link is incorrect.
           </p>
           <Link className="btn btn-success book-btn" to="/">
             Back to stays
@@ -94,7 +96,7 @@ function PropertyDetail({ id }) {
           </button>
         </div>
         <Link to="/" className="back-link">
-          ← Back to stays
+          â† Back to stays
         </Link>
       </main>
     )
@@ -103,66 +105,40 @@ function PropertyDetail({ id }) {
   const location = [property.city, property.district, property.state]
     .filter(Boolean)
     .join(', ')
-  const reviewsLabel = property.reviewCount === 1 ? 'review' : 'reviews'
 
   return (
-    <main className="container py-4 py-md-5">
-      <Link to="/" className="back-link d-inline-flex mb-3">
-        ← Back to stays
+    <main className="container detail-page">
+      <Link to="/" className="back-link d-inline-flex mb-2">
+        â† Back to stays
       </Link>
 
-      <header className="mb-4">
-        <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-          <span
-            className={`badge ${
-              property.status === 'ACTIVE' ? 'text-bg-success' : 'text-bg-danger'
-            }`}
-          >
-            {property.status}
-          </span>
-          {property.bookedNow && (
-            <span className="badge text-bg-danger">Booked now</span>
-          )}
-          {property.pool && <span className="badge text-bg-light border">Pool</span>}
-          {property.turf && <span className="badge text-bg-light border">Turf</span>}
-        </div>
-
-        <h1 className="villo-heading mb-2">{property.title}</h1>
-        <p className="detail-location mb-1">{location}</p>
-        {property.address && (
-          <p className="text-muted small mb-2">{property.address}</p>
-        )}
-
-        <div className="d-flex flex-wrap align-items-center gap-3 small">
-          {property.avgRating != null ? (
-            <span className="property-rating">
-              <span className="rating-star" aria-hidden="true">
-                ★
+      <header className="detail-header mb-2">
+        <h1 className="villo-heading detail-title mb-1">{property.title}</h1>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <p className="detail-location mb-0">
+            {location}
+            {property.address ? ` Â· ${property.address}` : ''}
+          </p>
+          {property.pool && (
+            <span className="amenity-chip is-on">
+              <span className="amenity-mark" aria-hidden="true">
+                âœ“
               </span>
-              <span className="fw-semibold">
-                {Number(property.avgRating).toFixed(1)}
-              </span>
-              <span className="text-muted">
-                ({property.reviewCount} {reviewsLabel})
-              </span>
+              Pool
             </span>
-          ) : (
-            <span className="text-muted">No reviews yet</span>
           )}
-          {property.host?.name && (
-            <span className="text-muted">
-              Hosted by{' '}
-              <span className="fw-semibold text-body">
-                {property.host.name}
+          {property.turf && (
+            <span className="amenity-chip is-on">
+              <span className="amenity-mark" aria-hidden="true">
+                âœ“
               </span>
-              {property.host.joinedAt &&
-                ` · Host since ${formatDate(property.host.joinedAt)}`}
+              Turf
             </span>
           )}
         </div>
       </header>
 
-      <div className="row g-4">
+      <div className="row g-3">
         <div className="col-lg-8">
           <PropertyGallery
             key={property.id}
@@ -170,45 +146,50 @@ function PropertyDetail({ id }) {
             title={property.title}
           />
 
-          <section className="detail-section mt-4">
-            <h2 className="detail-section-title">About this stay</h2>
-            <p className="detail-description mb-0">{property.description}</p>
-          </section>
-
-          <section className="detail-section mt-4">
-            <h2 className="detail-section-title">The stay</h2>
-            <div className="facts-grid">
-              <div className="fact-item">
-                <span className="fact-label">Guests</span>
-                <span className="fact-value">Up to {property.maxGuests}</span>
-              </div>
-              <div className="fact-item">
-                <span className="fact-label">Bedrooms</span>
-                <span className="fact-value">{property.bedrooms ?? '—'}</span>
-              </div>
-              <div className="fact-item">
-                <span className="fact-label">Bathrooms</span>
-                <span className="fact-value">{property.bathrooms ?? '—'}</span>
-              </div>
-              <div className="fact-item">
-                <span className="fact-label">Pool</span>
-                <span className="fact-value">
-                  {property.pool ? 'Yes' : 'No'}
-                </span>
-              </div>
-              <div className="fact-item">
-                <span className="fact-label">Turf</span>
-                <span className="fact-value">
-                  {property.turf ? 'Yes' : 'No'}
-                </span>
-              </div>
+          <div className="row g-2 g-md-3 detail-info-row">
+            <div className="col-md-7">
+              <section className="detail-section h-100">
+                <h2 className="detail-section-title">About this stay</h2>
+                <p className="detail-description mb-0">{property.description}</p>
+              </section>
             </div>
-          </section>
 
-          <ReviewsSection
-            propertyId={property.id}
-            reviewCount={property.reviewCount}
-          />
+            <div className="col-md-5">
+              <section className="detail-section h-100">
+                <h2 className="detail-section-title">The stay</h2>
+                <div className="facts-grid">
+                  <div className="fact-item">
+                    <span className="fact-label">Guests</span>
+                    <span className="fact-value">
+                      Up to {property.maxGuests}
+                    </span>
+                  </div>
+                  <div className="fact-item">
+                    <span className="fact-label">Bedrooms</span>
+                    <span className="fact-value">{property.bedrooms ?? 'â€”'}</span>
+                  </div>
+                  <div className="fact-item">
+                    <span className="fact-label">Bathrooms</span>
+                    <span className="fact-value">
+                      {property.bathrooms ?? 'â€”'}
+                    </span>
+                  </div>
+                  <div className="fact-item">
+                    <span className="fact-label">Pool</span>
+                    <span className="fact-value">
+                      {property.pool ? 'Yes' : 'No'}
+                    </span>
+                  </div>
+                  <div className="fact-item">
+                    <span className="fact-label">Turf</span>
+                    <span className="fact-value">
+                      {property.turf ? 'Yes' : 'No'}
+                    </span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
         </div>
 
         <div className="col-lg-4">

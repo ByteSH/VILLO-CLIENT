@@ -1,3 +1,7 @@
+﻿/*
+ * My bookings page (/bookings) listing the logged-in user's bookings with status badges.
+ */
+
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { getMyBookings } from '../api/bookings'
@@ -45,22 +49,18 @@ export default function MyBookingsPage() {
   }, [])
 
   return (
-    <main className="container py-4 py-md-5">
+    <main className="container page-shell">
       <div className="host-header">
         <div>
+          <span className="villo-eyebrow">Your trips</span>
           <h1 className="villo-heading mb-1">My bookings</h1>
           <p className="text-muted mb-0">
             Track your stay requests and upcoming trips.
           </p>
         </div>
-        <div className="d-flex flex-wrap gap-2">
-          <Link to="/reviews" className="btn btn-outline-success book-btn">
-            My reviews
-          </Link>
-          <Link to="/" className="btn btn-outline-secondary book-btn">
-            Browse stays
-          </Link>
-        </div>
+        <Link to="/" className="btn btn-outline-success book-btn">
+          Browse stays
+        </Link>
       </div>
 
       {notice && (

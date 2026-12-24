@@ -1,3 +1,7 @@
+﻿/*
+ * Property image gallery with previous/next arrow buttons and selectable thumbnails.
+ */
+
 import { useState } from 'react'
 
 export default function PropertyGallery({ images = [], title }) {
@@ -17,6 +21,18 @@ export default function PropertyGallery({ images = [], title }) {
     setFailedIds((previous) => new Set(previous).add(id))
   }
 
+  function showPrev() {
+    setActiveIndex(
+      (index) => (index - 1 + sortedImages.length) % sortedImages.length,
+    )
+  }
+
+  function showNext() {
+    setActiveIndex((index) => (index + 1) % sortedImages.length)
+  }
+
+  const hasMultipleImages = sortedImages.length > 1
+
   return (
     <div className="property-gallery">
       <div className="detail-cover">
@@ -30,9 +46,30 @@ export default function PropertyGallery({ images = [], title }) {
         ) : (
           <div className="property-cover-fallback">VILLO</div>
         )}
+
+        {hasMultipleImages && (
+          <>
+            <button
+              type="button"
+              className="gallery-nav-btn is-prev"
+              onClick={showPrev}
+              aria-label="Previous image"
+            >
+              â€¹
+            </button>
+            <button
+              type="button"
+              className="gallery-nav-btn is-next"
+              onClick={showNext}
+              aria-label="Next image"
+            >
+              â€º
+            </button>
+          </>
+        )}
       </div>
 
-      {sortedImages.length > 1 && (
+      {hasMultipleImages && (
         <div
           className="gallery-thumbs"
           role="group"

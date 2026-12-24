@@ -1,7 +1,12 @@
+﻿/*
+ * Host booking requests page (/host/bookings) with status counts and confirm/reject actions.
+ */
+
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getHostBookings } from '../api/bookings'
 import { getApiErrorMessage } from '../utils/errors'
+import { resolveBookingStatus } from '../utils/booking'
 import BookingCard from '../components/BookingCard'
 
 export default function HostBookingsPage() {
@@ -40,22 +45,24 @@ export default function HostBookingsPage() {
         booking.id === updated.id ? updated : booking,
       ),
     )
-    setNotice(`Booking #${updated.id} is now ${updated.status}.`)
+    setNotice(
+      `Booking #${updated.id} is now ${resolveBookingStatus(updated)}.`,
+    )
   }, [])
 
-  const countByStatus = (status) =>
-    bookings.filter((booking) => booking.status === status).length
-
-  const pendingCount = countByStatus('PENDING')
+  const countByStatus = (target) =>
+    bookings.filter((booking) => resolveBookingStatus(booking) === target)
+      .length
 
   return (
-    <main className="container py-4 py-md-5">
+    <main className="container page-shell">
       <Link to="/host" className="back-link d-inline-flex mb-3">
-        ← Back to host dashboard
+        â† Back to host dashboard
       </Link>
 
       <div className="host-header">
         <div>
+          <span className="villo-eyebrow">Host space</span>
           <h1 className="villo-heading mb-1">Booking requests</h1>
           <p className="text-muted mb-0">
             Confirm or reject booking requests on your properties.
@@ -104,9 +111,11 @@ export default function HostBookingsPage() {
       {!loading && !error && (
         <>
           <div className="host-stats">
-            <div className="host-stat host-stat--draft">
+            <div className="host-stat host-stat--gold">
               <div className="host-stat-label">Pending</div>
-              <div className="host-stat-value">{pendingCount}</div>
+              <div className="host-stat-value">
+                {countByStatus('PENDING')}
+              </div>
             </div>
             <div className="host-stat host-stat--active">
               <div className="host-stat-label">Confirmed</div>
@@ -114,16 +123,16 @@ export default function HostBookingsPage() {
                 {countByStatus('CONFIRMED')}
               </div>
             </div>
-            <div className="host-stat host-stat--inactive">
-              <div className="host-stat-label">Cancelled</div>
-              <div className="host-stat-value">
-                {countByStatus('CANCELLED')}
-              </div>
-            </div>
             <div className="host-stat">
               <div className="host-stat-label">Completed</div>
               <div className="host-stat-value">
                 {countByStatus('COMPLETED')}
+              </div>
+            </div>
+            <div className="host-stat host-stat--inactive">
+              <div className="host-stat-label">Cancelled</div>
+              <div className="host-stat-value">
+                {countByStatus('CANCELLED')}
               </div>
             </div>
           </div>

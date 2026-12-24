@@ -1,3 +1,7 @@
+﻿/*
+ * Auth state provider: restores session via /auth/me, exposes user/login/logout and persists the JWT token.
+ */
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getMe, verifyLoginOtp } from '../api/auth'
 import { TOKEN_STORAGE_KEY } from '../api/client'

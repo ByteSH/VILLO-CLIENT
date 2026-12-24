@@ -1,3 +1,7 @@
+﻿/*
+ * App entry point: mounts React with BrowserRouter + AuthProvider and loads global fonts/Bootstrap styles.
+ */
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

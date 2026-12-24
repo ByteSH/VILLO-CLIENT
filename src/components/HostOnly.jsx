@@ -1,3 +1,7 @@
+﻿/*
+ * Route guard that allows only HOST accounts and shows a friendly message for guests.
+ */
+
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/auth'
 

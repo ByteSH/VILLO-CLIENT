@@ -1,3 +1,7 @@
+﻿/*
+ * Phone + OTP authentication API helpers (register, request OTP, verify OTP, current user).
+ */
+
 import client from './client'
 
 export async function registerUser({ name, phone, role }) {

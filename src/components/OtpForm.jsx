@@ -1,3 +1,7 @@
+﻿/*
+ * Reusable OTP form: verify code, resend, and dev-only Fill OTP shortcut when the backend returns devOtp.
+ */
+
 import { useState } from 'react'
 import { requestLoginOtp } from '../api/auth'
 import { useAuth } from '../context/auth'
@@ -94,7 +98,7 @@ export default function OtpForm({ phone, initialDevOtp, onBack }) {
         inputMode="numeric"
         autoComplete="one-time-code"
         className="form-control otp-input"
-        placeholder="••••••"
+        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢"
         maxLength={6}
         value={otp}
         onChange={handleOtpChange}
@@ -115,7 +119,7 @@ export default function OtpForm({ phone, initialDevOtp, onBack }) {
           className="btn btn-link p-0 text-decoration-none auth-link-btn"
           onClick={onBack}
         >
-          ← Change number
+          â† Change number
         </button>
         <button
           type="button"

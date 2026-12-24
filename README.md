@@ -1,6 +1,6 @@
 # VILLO — Client
 
-React frontend for **VILLO**, a village house booking platform for rural India. Guests can browse active village stays, view detailed property information and guest reviews, check date-wise availability with an instant price quote, and sign in with phone OTP.
+React frontend for **VILLO**, a village house booking platform for rural India. Guests can search and filter stays, view details with live availability, and book using phone + OTP login. Hosts can manage their properties, photos and booking requests.
 
 ## Tech Stack
 
@@ -9,51 +9,75 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 | UI | React 19 + Vite 8 |
 | Routing | React Router 7 |
 | HTTP | Axios |
-| Styling | Bootstrap 5 + custom CSS |
+| Styling | Bootstrap 5 + custom CSS (indigo theme) |
 | Font | Poppins (self-hosted via `@fontsource/poppins`) |
 | Lint | ESLint |
 
+## Design
+
+- **Primary color:** indigo `#5b56e8` (hover `#3d39c2`, soft `#f1f0fe`), used for buttons, links, active states and available-date dots.
+- **Accents:** gold for selected calendar dates, red for booked/unavailable dates, cool off-white surfaces (`#f5f5fb`) and white cards with soft shadows.
+- Buttons and inputs use rounded corners, cards lift on hover, and the UI is responsive down to mobile.
+
 ## Features
 
-- **Property listing** (`/`) — responsive cards showing cover image, location, host, rating/review count, price per night, guest capacity, and Pool / Turf amenity chips.
-  - `ACTIVE` properties use a light green card and green status badge; `DRAFT` / `INACTIVE` use light red.
-  - **2-week availability dots** — each card shows the current week and next week (Mon–Sun), 14 days total: green dot = available, light red dot = booked (from `bookedDates`), muted dot = past date, ring = today. Works even when the API returns months of `bookedDates`; only the two-week window is rendered.
-  - Booking button: red disabled **Booked** button when the property has an active booking (`PENDING` / `CONFIRMED`), green **Book Property** button when available.
-  - **Filter drawer** — slide-in panel with: city search + checkbox list (cities derived from the API response), price-per-night min/max range, guest-capacity min/max range, Pool/Turf (Any / Yes / No), status filter (default `ACTIVE`, options `ALL` / `DRAFT` / `INACTIVE`), rating sort (default / high-to-low / low-to-high), and an available-for-dates range that hides stays with a booked night in the selected range. Shows active filter count, live result count, clear-all, Esc/backdrop close, and empty state with clear filters.
-  - Loading, empty, error + retry states.
-- **Property detail** (`/property/:id`) — full property info with image gallery, description, amenities/facts, host info, and booking sidebar.
-- **Guest reviews** — paginated reviews (5 per page) loaded from the backend, newest first.
-- **Availability check** — pick check-in/check-out dates to check whether they are free and get a nights × price total quote. Shows green when available (with a **Book Property** button) and red when dates overlap an existing booking.
-- **Phone + OTP auth** (`/login`, `/register`) — register as `GUEST` or `HOST` with name + mobile number, request an OTP, verify it to receive a JWT. The session persists across reloads via `/api/auth/me`, and the navbar shows the signed-in user with role + logout. The token is stored in `localStorage` and attached as `Authorization: Bearer <token>` by an Axios interceptor.
-- **Booking flow** — on the property detail page, choose dates + guests, check availability, then **Book Property** sends a booking request (`POST /api/bookings`, starts as `PENDING`) and opens My bookings. Overlap conflicts (409) and validation errors are shown inline. Logged-out users are redirected to `/login` and sent back afterward; hosts cannot book their own property.
-- **My bookings** (`/bookings`, `/bookings/:id`) — list of the user's bookings with status badges (`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`), stay summary, booking detail page, and **Cancel booking** for future `PENDING`/`CONFIRMED` stays.
-- **Host booking requests** (`/host/bookings`) — bookings across the host's properties with Pending / Confirmed / Cancelled / Completed counts, plus **Confirm** and **Reject** actions for `PENDING` requests.
-- **Host dashboard** (`/host`, HOST role only) — lists all of the host's properties (DRAFT included) with total/active/draft/inactive counts, cover photos, and status actions following the allowed transitions: `DRAFT → ACTIVE/INACTIVE`, `ACTIVE → INACTIVE`, `INACTIVE → ACTIVE`.
-- **Create & edit property** (`/host/properties/new`, `/host/properties/:id/edit`) — full property details form (title, description, location, address, price, guests, bedrooms, bathrooms, pool, turf) with client-side validation.
-- **Photo management** (`/host/properties/:id/edit`) — upload JPEG/PNG/WEBP (max 5 MB, up to 10 images), delete photos, and set the cover photo. Newly created properties start as `DRAFT`; first uploaded photo becomes the cover.
-- **Reviews** — for `COMPLETED` bookings (marked automatically by the backend's daily completion job), the booking detail page shows a review form (1–5 stars + optional comment, max 1000 chars). Once reviewed, the booking shows the submitted review instead of the form. **My reviews** (`/reviews`) lists the user's reviews with property links, stars, comments and dates.
-- **Admin dashboard** (`/admin`, ADMIN only) — platform stats for users, properties, bookings and reviews (including average rating), plus a moderation form to approve a property by ID (sets status to `ACTIVE`).
-- Route guards — logged-out users visiting protected routes are sent to `/login`; GUEST accounts see "Host account required" on host pages, and non-ADMIN accounts see "Admin account required" on `/admin`.
-- Friendly 404 state for missing or non-public properties.
+### Home (`/`)
 
-> **Note:** In dev mode the backend returns `devOtp` in the OTP response, so the OTP screen shows it with a **Fill OTP** shortcut. The seeded admin account (dev) uses phone `9000000000`.
+- **Search bar** — villa name search (case-insensitive, matches `title`) and a **City** dropdown with search + checkboxes (cities derived from the loaded properties).
+- **Filters drawer** — opens from the right with a dark blurred backdrop and rounded card. Contains:
+  - **Max budget** — single range slider showing price per night.
+  - **Max guests** — numeric input (optional).
+  - **Amenities** — Pool / Turf checkboxes.
+  - "N filters selected" pill, **Clear all filters** and **Apply filters** buttons. Changes apply only on Apply; Esc / backdrop / × closes and discards.
+  - The Filters button shows a badge with the active drawer filter count.
+- **Queries button** — opens a modal with a click-to-call support action ("Click here to call with the support team", team joins within 5 minutes). Update `SUPPORT_PHONE` in `src/components/QueriesModal.jsx` with the real number.
+- **Week-range navigator (‹ ›)** — shows two visible week ranges and shifts every card's two-week availability client-side (no API call), staying within the 30-day `bookedDates` window returned by the list API.
+- **Property cards** — cover image, title, location, guest capacity, Pool/Turf chips, two-week availability (green = available, red = booked, muted = past, ring = today), price per night and **Book Property**.
+- Loading, empty, error + retry states, result count pill, and an empty-filter state with a **Clear filters** action.
+
+### Property detail (`/property/:id`)
+
+- **Compact layout** — title, location/address and Pool/Turf chips in one header; gallery and info cards fit most screens without scrolling; the description area scrolls on its own.
+- **Gallery** — cover image with previous/next arrow buttons and selectable thumbnails.
+- **About this stay** — scrollable description card.
+- **The stay** — guests, bedrooms, bathrooms, Pool and Turf facts.
+- **Booking sidebar**:
+  - Month calendar with month dropdown + arrows and legend. Green = available, red = booked, gold ring = selected check-in/check-out, gold outline = in-range, muted = past/out of range.
+  - Range selection rejects ranges containing booked nights; clicking the selected check-in again deselects it; an icon-only ✕ button clears selected dates.
+  - Dates beyond the 3-month booking window show an inline message pointing to the home-page Queries button.
+  - Check-in / Check-out inputs and one **Book Property** button that checks availability and creates the booking in one click (defaults to 1 guest). Overlap conflicts (409), own-property bookings and validation errors are shown inline; logged-out users are redirected to `/login` and returned afterward.
+
+### Auth
+
+- **Phone + OTP** login and registration (`/login`, `/register`) — register as `GUEST` or `HOST` with name + mobile number, request an OTP, verify it to receive a JWT.
+- Session restores on reload via `/api/auth/me`; the token is stored in `localStorage` and attached by an Axios interceptor as `Authorization: Bearer <token>`.
+- Navbar shows Login/Register or the signed-in user's name, role badge, bookings link, host link (HOST only) and logout.
+- Route guards: `RequireAuth` for logged-in routes, `HostOnly` for HOST routes (guests see a friendly message).
+
+### Bookings & host
+
+- **My bookings** (`/bookings`, `/bookings/:id`) — status badges (`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`, with a date-derived fallback if the API omits status), stay summary, price breakdown and **Cancel booking** for future `PENDING`/`CONFIRMED` stays.
+- **Host booking requests** (`/host/bookings`) — status counts plus **Confirm** / **Reject** for `PENDING` requests.
+- **Host dashboard** (`/host`) — stats and the host's properties with edit links.
+- **Create & edit property** (`/host/properties/new`, `/host/properties/:id/edit`) — full details form with validation.
+- **Photo management** (`/host/properties/:id/edit`) — upload JPEG/PNG/WEBP (max 5 MB, up to 10 images), delete photos and set the cover photo.
+
+> **Note:** In dev mode the backend returns `devOtp` in the OTP response, so the OTP screen shows it with a **Fill OTP** shortcut.
 
 ## Routes
 
 | Path | Page |
 |---|---|
-| `/` | Property listing |
-| `/property/:id` | Property detail, reviews, availability |
+| `/` | Property listing with search & filters |
+| `/property/:id` | Property detail, availability calendar, booking |
 | `/login` | Phone + OTP login |
 | `/register` | Guest/Host registration with OTP verification |
 | `/bookings` | My bookings (logged-in users) |
-| `/bookings/:id` | Booking detail, cancel, and review completed stays |
-| `/reviews` | My reviews (logged-in users) |
+| `/bookings/:id` | Booking detail + cancel |
 | `/host` | Host dashboard (HOST only) |
 | `/host/bookings` | Booking requests on the host's properties |
 | `/host/properties/new` | Create a new property |
-| `/host/properties/:id/edit` | Edit property details, status, and photos |
-| `/admin` | Admin stats + property approval (ADMIN only) |
+| `/host/properties/:id/edit` | Edit property details and photos |
 
 ## Backend API
 
@@ -61,31 +85,25 @@ The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In dev
 
 | Method | Endpoint | Used for |
 |---|---|---|
-| GET | `/api/properties` | Property listing |
-| GET | `/api/properties/{id}` | Property detail |
-| GET | `/api/properties/{id}/reviews?page=&size=` | Paginated reviews |
+| GET | `/api/properties` | Property listing (`pool`, `turf`, `bookedDates` for next 30 days) |
+| GET | `/api/properties/{id}` | Property detail (`images`, `bookedDates` for next 90 days) |
 | GET | `/api/properties/{id}/availability?checkIn=&checkOut=` | Date availability + price quote |
 | POST | `/api/auth/register` | Create GUEST/HOST account and send OTP |
 | POST | `/api/auth/login` | Request login OTP for an existing phone |
 | POST | `/api/auth/login/verify` | Verify OTP → access token + user |
 | GET | `/api/auth/me` | Restore current user from Bearer token |
-| GET | `/api/host/properties` | Host's own properties (DRAFT included) |
-| POST | `/api/properties` | Create property (starts as DRAFT) |
+| GET | `/api/host/properties` | Host's own properties |
+| POST | `/api/properties` | Create property |
 | PUT | `/api/properties/{id}` | Update own property |
-| PATCH | `/api/properties/{id}/status` | Change property status |
 | POST | `/api/properties/{id}/images` | Upload property image (multipart `file`) |
 | DELETE | `/api/properties/{id}/images/{imageId}` | Delete property image |
 | PATCH | `/api/properties/{id}/images/{imageId}/cover` | Set cover image |
-| POST | `/api/bookings` | Create booking request (`PENDING`) |
+| POST | `/api/bookings` | Create booking request |
 | GET | `/api/bookings/my` | Logged-in user's bookings |
 | GET | `/api/bookings/{id}` | Booking detail (guest or host) |
 | PATCH | `/api/bookings/{id}/cancel` | Guest cancels own booking |
 | GET | `/api/host/bookings` | Bookings on host's properties |
 | PATCH | `/api/host/bookings/{id}/confirm` | Host confirms or rejects a `PENDING` booking |
-| POST | `/api/bookings/{id}/review` | Review own `COMPLETED` booking (once) |
-| GET | `/api/reviews/my` | Reviews written by the logged-in user |
-| GET | `/api/admin/stats` | Admin dashboard counts + average rating |
-| PATCH | `/api/admin/properties/{id}/approve` | Admin approves a property (`ACTIVE`) |
 
 ## Getting Started
 
@@ -117,46 +135,41 @@ Open `http://localhost:5173` in your browser.
 ```
 src/
 ├── api/
-│   ├── admin.js               # Admin stats + property approval
 │   ├── client.js              # Axios instance, Bearer token interceptor
 │   ├── auth.js                # Register, OTP request/verify, /me
 │   ├── bookings.js            # Booking create/list/detail/cancel/host decision
-│   ├── host.js                # Host properties, status, image APIs
-│   ├── properties.js          # Property/review/availability calls
-│   └── reviews.js             # Create booking review + my reviews
+│   ├── host.js                # Host properties + image APIs
+│   └── properties.js          # Property/availability calls
 ├── components/
-│   ├── AdminOnly.jsx          # Route guard for ADMIN-only pages
 │   ├── AvailabilityCalendar.jsx # Two-week availability dots on property cards
-│   ├── AvailabilityPanel.jsx  # Dates, guests, availability, price quote + booking
+│   ├── AvailabilityPanel.jsx  # Calendar, dates and one-click booking sidebar
+│   ├── BookingCalendar.jsx    # Month calendar, range picker, clear-dates
 │   ├── BookingCard.jsx        # Booking summary with cancel/confirm/reject actions
-│   ├── FilterDrawer.jsx       # Home filter drawer (city, ranges, amenities, sort, dates)
+│   ├── FilterBar.jsx          # Villa search + city multi-select + Filters button
+│   ├── FilterDrawer.jsx       # Right-side drawer: budget, guests, Pool/Turf
 │   ├── HostOnly.jsx           # Route guard for HOST-only pages
 │   ├── OtpForm.jsx            # Shared OTP entry + resend + dev OTP helper
-│   ├── PropertyCard.jsx       # Listing card
-│   ├── PropertyGallery.jsx    # Cover image + thumbnails
+│   ├── PropertyCard.jsx       # Compact listing card
+│   ├── PropertyGallery.jsx    # Cover image + arrows + thumbnails
 │   ├── PropertyImageManager.jsx # Upload/delete/set-cover photos
-│   ├── PropertyStatusActions.jsx # Publish/deactivate status buttons
-│   ├── RequireAuth.jsx        # Route guard for logged-in pages
-│   ├── ReviewForm.jsx         # Star rating + comment form
-│   └── ReviewsSection.jsx     # Paginated guest reviews
+│   ├── QueriesModal.jsx       # Click-to-call support modal
+│   └── RequireAuth.jsx        # Route guard for logged-in pages
 ├── context/
 │   ├── AuthProvider.jsx       # Session state, /me restore, login/logout
 │   └── auth.js                # AuthContext + useAuth hook
 ├── pages/
-│   ├── AdminDashboardPage.jsx # /admin
 │   ├── BookingDetailPage.jsx  # /bookings/:id
 │   ├── HostBookingsPage.jsx   # /host/bookings
 │   ├── HostPropertiesPage.jsx # /host dashboard
 │   ├── HostPropertyFormPage.jsx # /host/properties/new + :id/edit
 │   ├── LoginPage.jsx          # /login
 │   ├── MyBookingsPage.jsx     # /bookings
-│   ├── MyReviewsPage.jsx      # /reviews
 │   ├── RegisterPage.jsx       # /register
 │   ├── PropertyDetailPage.jsx # /property/:id
 │   └── PropertyListPage.jsx   # /
 ├── utils/
-│   ├── booking.js             # Status styles, nights, cancel eligibility
-│   ├── calendar.js            # Current + next week (14 days) builder
+│   ├── booking.js             # Status styles/fallback, nights, cancel eligibility
+│   ├── calendar.js            # Two-week window builder, offsets, range labels
 │   ├── errors.js              # API error message helper
 │   └── format.js              # INR/date formatting helpers
 ├── App.jsx                    # Navbar (auth state) + routes

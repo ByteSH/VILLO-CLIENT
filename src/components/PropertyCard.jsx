@@ -1,9 +1,13 @@
+﻿/*
+ * Listing card: cover image, title/location, guest capacity, Pool/Turf chips, two-week availability and price with Book Property action.
+ */
+
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatINR } from '../utils/format'
 import AvailabilityCalendar from './AvailabilityCalendar'
 
-export default function PropertyCard({ property, onBook }) {
+export default function PropertyCard({ property, onBook, weekOffset = 0 }) {
   const [imageFailed, setImageFailed] = useState(false)
 
   const {
@@ -13,31 +17,17 @@ export default function PropertyCard({ property, onBook }) {
     state,
     pricePerNight,
     maxGuests,
-    status,
-    hostName,
     coverImage,
-    avgRating,
-    reviewCount,
-    bookingStatus,
     pool = false,
     turf = false,
     bookedDates,
   } = property
 
-  const isActive = status === 'ACTIVE'
-  const isBooked = Boolean(bookingStatus)
-  const canBook = isActive && !isBooked
-
   const location = [city, district, state].filter(Boolean).join(', ')
-  const reviewsLabel = reviewCount === 1 ? 'review' : 'reviews'
 
   return (
     <div className="col">
-      <article
-        className={`card property-card h-100 ${
-          isActive ? 'property-card--active' : 'property-card--inactive'
-        }`}
-      >
+      <article className="card property-card h-100">
         <div className="property-cover">
           {coverImage && !imageFailed ? (
             <img
@@ -50,13 +40,6 @@ export default function PropertyCard({ property, onBook }) {
           ) : (
             <div className="property-cover-fallback">VILLO</div>
           )}
-          <span
-            className={`badge property-status-badge ${
-              isActive ? 'text-bg-success' : 'text-bg-danger'
-            }`}
-          >
-            {status}
-          </span>
         </div>
 
         <div className="card-body d-flex flex-column">
@@ -70,19 +53,14 @@ export default function PropertyCard({ property, onBook }) {
           </h2>
           <p className="property-location">{location}</p>
 
-          <div className="property-meta mb-2">
-            <span>Host: {hostName}</span>
-            <span aria-hidden="true">•</span>
-            <span>Up to {maxGuests} guests</span>
-          </div>
-
-          <div className="property-amenities mb-2">
+          <div className="property-badges mb-2">
+            <span className="guest-count">Up to {maxGuests} guests</span>
             <span
               className={`amenity-chip ${pool ? 'is-on' : 'is-off'}`}
               aria-label={`Pool ${pool ? 'available' : 'not available'}`}
             >
               <span className="amenity-mark" aria-hidden="true">
-                {pool ? '✓' : '✕'}
+                {pool ? 'âœ“' : 'âœ•'}
               </span>
               Pool
             </span>
@@ -91,33 +69,18 @@ export default function PropertyCard({ property, onBook }) {
               aria-label={`Turf ${turf ? 'available' : 'not available'}`}
             >
               <span className="amenity-mark" aria-hidden="true">
-                {turf ? '✓' : '✕'}
+                {turf ? 'âœ“' : 'âœ•'}
               </span>
               Turf
             </span>
           </div>
 
-          <div className="property-rating mb-1">
-            {avgRating != null ? (
-              <>
-                <span className="rating-star" aria-hidden="true">
-                  ★
-                </span>
-                <span className="fw-semibold">
-                  {Number(avgRating).toFixed(1)}
-                </span>
-                <span className="text-muted small">
-                  ({reviewCount} {reviewsLabel})
-                </span>
-              </>
-            ) : (
-              <span className="text-muted small">No reviews yet</span>
-            )}
-          </div>
+          <AvailabilityCalendar
+            bookedDates={bookedDates}
+            weekOffset={weekOffset}
+          />
 
-          <AvailabilityCalendar bookedDates={bookedDates} />
-
-          <div className="mt-auto pt-3 d-flex align-items-end justify-content-between gap-3 flex-wrap">
+          <div className="card-footer-row mt-auto pt-3">
             <div className="property-price-wrap">
               <span className="property-price">
                 {formatINR(pricePerNight)}
@@ -125,23 +88,13 @@ export default function PropertyCard({ property, onBook }) {
               <span className="text-muted small"> / night</span>
             </div>
 
-            {canBook ? (
-              <button
-                type="button"
-                className="btn btn-success book-btn"
-                onClick={() => onBook?.(property)}
-              >
-                Book Property
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-danger book-btn"
-                disabled
-              >
-                {isBooked ? `Booked · ${bookingStatus}` : 'Not available'}
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn btn-success book-btn"
+              onClick={() => onBook?.(property)}
+            >
+              Book Property
+            </button>
           </div>
         </div>
       </article>

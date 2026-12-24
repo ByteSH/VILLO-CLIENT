@@ -1,22 +1,24 @@
+﻿/*
+ * Home/listing page (/): client-side search and filters, week-range navigator, cards and Queries modal.
+ */
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getProperties } from '../api/properties'
 import { getApiErrorMessage } from '../utils/errors'
 import PropertyCard from '../components/PropertyCard'
+import FilterBar from '../components/FilterBar'
 import FilterDrawer from '../components/FilterDrawer'
+import QueriesModal from '../components/QueriesModal'
+import { getWeekRangeLabels, getMaxWeekOffset } from '../utils/calendar'
 
 const DEFAULT_FILTERS = {
+  search: '',
   cities: [],
-  minPrice: null,
   maxPrice: null,
-  minGuests: null,
   maxGuests: null,
-  pool: 'any',
-  turf: 'any',
-  status: 'ACTIVE',
-  sort: 'default',
-  fromDate: '',
-  toDate: '',
+  pool: false,
+  turf: false,
 }
 
 const PRICE_STEP = 50
@@ -29,6 +31,10 @@ export default function PropertyListPage() {
   const [reloadKey, setReloadKey] = useState(0)
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [queriesOpen, setQueriesOpen] = useState(false)
+  const [weekOffset, setWeekOffset] = useState(0)
+
+  const maxWeekOffset = getMaxWeekOffset()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -68,19 +74,40 @@ export default function PropertyListPage() {
     setFilters(DEFAULT_FILTERS)
   }, [])
 
-  const handleCloseFilters = useCallback(() => {
-    setFiltersOpen(false)
-  }, [])
-
   const handleOpenFilters = useCallback(() => {
     setFiltersOpen(true)
   }, [])
 
+  const handleCloseFilters = useCallback(() => {
+    setFiltersOpen(false)
+  }, [])
+
+  const handleOpenQueries = useCallback(() => {
+    setQueriesOpen(true)
+  }, [])
+
+  const handleCloseQueries = useCallback(() => {
+    setQueriesOpen(false)
+  }, [])
+
+  const handlePrevWeek = useCallback(() => {
+    setWeekOffset((offset) => Math.max(0, offset - 1))
+  }, [])
+
+  const handleNextWeek = useCallback(() => {
+    setWeekOffset((offset) => Math.min(maxWeekOffset, offset + 1))
+  }, [maxWeekOffset])
+
+  const weekRangeLabels = useMemo(
+    () => getWeekRangeLabels(weekOffset),
+    [weekOffset],
+  )
+
   const cities = useMemo(
     () =>
-      [...new Set(properties.map((property) => property.city).filter(Boolean))].sort(
-        (a, b) => a.localeCompare(b),
-      ),
+      [
+        ...new Set(properties.map((property) => property.city).filter(Boolean)),
+      ].sort((a, b) => a.localeCompare(b)),
     [properties],
   )
 
@@ -103,13 +130,22 @@ export default function PropertyListPage() {
     return { min: Math.min(...guests), max: Math.max(...guests) }
   }, [properties])
 
-  const effMinPrice = filters.minPrice ?? priceBounds.min
   const effMaxPrice = filters.maxPrice ?? priceBounds.max
-  const effMinGuests = filters.minGuests ?? guestBounds.min
   const effMaxGuests = filters.maxGuests ?? guestBounds.max
 
   const filteredProperties = useMemo(() => {
-    const list = properties.filter((property) => {
+    const searchTerm = filters.search.trim().toLowerCase()
+
+    return properties.filter((property) => {
+      if (
+        searchTerm &&
+        !String(property.title || '')
+          .toLowerCase()
+          .includes(searchTerm)
+      ) {
+        return false
+      }
+
       if (
         filters.cities.length > 0 &&
         !filters.cities.includes(property.city)
@@ -118,134 +154,106 @@ export default function PropertyListPage() {
       }
 
       const price = Number(property.pricePerNight)
-      if (price < effMinPrice || price > effMaxPrice) return false
+      if (price > effMaxPrice) return false
 
       const guests = Number(property.maxGuests)
-      if (guests < effMinGuests || guests > effMaxGuests) return false
+      if (guests > effMaxGuests) return false
 
-      if (
-        filters.pool !== 'any' &&
-        Boolean(property.pool) !== (filters.pool === 'yes')
-      ) {
-        return false
-      }
-      if (
-        filters.turf !== 'any' &&
-        Boolean(property.turf) !== (filters.turf === 'yes')
-      ) {
-        return false
-      }
-
-      if (filters.status !== 'ALL' && property.status !== filters.status) {
-        return false
-      }
-
-      const startDate = filters.fromDate || filters.toDate
-      const endDate = filters.toDate || filters.fromDate
-      if (startDate && endDate && startDate <= endDate) {
-        const booked = Array.isArray(property.bookedDates)
-          ? property.bookedDates
-          : []
-        if (booked.some((date) => date >= startDate && date <= endDate)) {
-          return false
-        }
-      }
+      if (filters.pool && !property.pool) return false
+      if (filters.turf && !property.turf) return false
 
       return true
     })
+  }, [properties, filters, effMaxPrice, effMaxGuests])
 
-    if (filters.sort === 'rating-desc' || filters.sort === 'rating-asc') {
-      const direction = filters.sort === 'rating-desc' ? -1 : 1
-      return [...list].sort((a, b) => {
-        const aRating = a.avgRating == null ? null : Number(a.avgRating)
-        const bRating = b.avgRating == null ? null : Number(b.avgRating)
-        if (aRating == null && bRating == null) return 0
-        if (aRating == null) return 1
-        if (bRating == null) return -1
-        return (aRating - bRating) * direction
-      })
-    }
-
-    return list
-  }, [
-    properties,
-    filters,
-    effMinPrice,
-    effMaxPrice,
-    effMinGuests,
-    effMaxGuests,
-  ])
-
-  const activeFilterCount = useMemo(() => {
+  const activeDrawerFilterCount = useMemo(() => {
     let count = 0
-    if (filters.cities.length > 0) count += 1
     if (
       priceBounds.max > priceBounds.min &&
-      (effMinPrice > priceBounds.min || effMaxPrice < priceBounds.max)
+      filters.maxPrice != null &&
+      filters.maxPrice < priceBounds.max
     ) {
       count += 1
     }
     if (
       guestBounds.max > guestBounds.min &&
-      (effMinGuests > guestBounds.min || effMaxGuests < guestBounds.max)
+      filters.maxGuests != null &&
+      filters.maxGuests < guestBounds.max
     ) {
       count += 1
     }
-    if (filters.pool !== 'any') count += 1
-    if (filters.turf !== 'any') count += 1
-    if (filters.status !== 'ACTIVE') count += 1
-    if (filters.sort !== 'default') count += 1
-
-    const startDate = filters.fromDate || filters.toDate
-    const endDate = filters.toDate || filters.fromDate
-    if (startDate && endDate && startDate <= endDate) count += 1
+    if (filters.pool) count += 1
+    if (filters.turf) count += 1
     return count
-  }, [
-    filters,
-    effMinPrice,
-    effMaxPrice,
-    effMinGuests,
-    effMaxGuests,
-    priceBounds,
-    guestBounds,
-  ])
+  }, [filters, priceBounds, guestBounds])
 
   const hasProperties = !loading && !error && properties.length > 0
 
   return (
     <>
-      <main className="container py-4 py-md-5">
-        <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-          <div>
-            <h1 className="villo-heading mb-1">Explore stays</h1>
-            <p className="text-muted mb-0">
-              Handpicked village homes for a quiet escape.
-            </p>
-          </div>
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-outline-success book-btn filter-open-btn"
-              onClick={handleOpenFilters}
-              aria-haspopup="dialog"
-              disabled={loading || Boolean(error)}
+      <main className="container page-shell">
+        <div className="list-header">
+          {hasProperties && (
+            <FilterBar
+              filters={filters}
+              onChange={handleFilterChange}
+              cities={cities}
+              activeCount={activeDrawerFilterCount}
+              onOpenFilters={handleOpenFilters}
+            />
+          )}
+
+          <div className="list-toolbar">
+            <div
+              className="week-range-nav"
+              role="group"
+              aria-label="Availability week range"
             >
-              Filters
-              {activeFilterCount > 0 && (
-                <span className="filter-count-badge">
-                  {activeFilterCount}
+              <button
+                type="button"
+                className="week-nav-btn"
+                onClick={handlePrevWeek}
+                disabled={weekOffset <= 0}
+                aria-label="Previous two weeks"
+              >
+                â€¹
+              </button>
+              <div className="week-range-values">
+                <span className="week-range-chip">
+                  {weekRangeLabels[0]}
                 </span>
-              )}
-            </button>
+                <span className="week-range-chip">
+                  {weekRangeLabels[1]}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="week-nav-btn"
+                onClick={handleNextWeek}
+                disabled={weekOffset >= maxWeekOffset}
+                aria-label="Next two weeks"
+              >
+                â€º
+              </button>
+            </div>
+
             {hasProperties && (
-              <span className="badge rounded-pill text-bg-light border property-count">
+              <span className="count-pill">
                 {filteredProperties.length !== properties.length
                   ? `${filteredProperties.length} of ${properties.length} stays`
                   : `${properties.length} ${
-                      properties.length === 1 ? 'property' : 'properties'
+                      properties.length === 1 ? 'stay' : 'stays'
                     }`}
               </span>
             )}
+
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-success book-btn"
+              onClick={handleOpenQueries}
+            >
+              Queries
+            </button>
           </div>
         </div>
 
@@ -301,32 +309,31 @@ export default function PropertyListPage() {
         )}
 
         {hasProperties && filteredProperties.length > 0 && (
-          <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+          <div className="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 g-md-4">
             {filteredProperties.map((property) => (
               <PropertyCard
                 key={property.id}
                 property={property}
                 onBook={handleBook}
+                weekOffset={weekOffset}
               />
             ))}
           </div>
         )}
       </main>
 
-      <FilterDrawer
-        open={filtersOpen}
-        onClose={handleCloseFilters}
-        filters={filters}
-        onChange={handleFilterChange}
-        onClear={handleClearFilters}
-        cities={cities}
-        priceBounds={priceBounds}
-        guestBounds={guestBounds}
-        priceStep={PRICE_STEP}
-        activeCount={activeFilterCount}
-        resultCount={filteredProperties.length}
-        totalCount={properties.length}
-      />
+      {filtersOpen && (
+        <FilterDrawer
+          onClose={handleCloseFilters}
+          filters={filters}
+          onApply={handleFilterChange}
+          priceBounds={priceBounds}
+          guestBounds={guestBounds}
+          priceStep={PRICE_STEP}
+        />
+      )}
+
+      {queriesOpen && <QueriesModal onClose={handleCloseQueries} />}
     </>
   )
 }

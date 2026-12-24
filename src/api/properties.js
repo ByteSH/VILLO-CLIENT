@@ -1,3 +1,7 @@
+﻿/*
+ * Public property APIs: listing, detail, and date-range availability check.
+ */
+
 import client from './client'
 
 export async function getProperties({ signal } = {}) {
@@ -7,17 +11,6 @@ export async function getProperties({ signal } = {}) {
 
 export async function getProperty(id, { signal } = {}) {
   const { data } = await client.get(`/properties/${id}`, { signal })
-  return data
-}
-
-export async function getPropertyReviews(
-  id,
-  { page = 0, size = 5, signal } = {},
-) {
-  const { data } = await client.get(`/properties/${id}/reviews`, {
-    params: { page, size },
-    signal,
-  })
   return data
 }
 

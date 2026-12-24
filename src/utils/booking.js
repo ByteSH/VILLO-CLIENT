@@ -1,3 +1,7 @@
+﻿/*
+ * Booking display helpers: status classes, status fallback from dates, nights count and guest cancel eligibility.
+ */
+
 import { toDateInputValue } from './format'
 
 export const BOOKING_STATUS_CLASS = {
@@ -5,6 +9,26 @@ export const BOOKING_STATUS_CLASS = {
   CONFIRMED: 'text-bg-success',
   CANCELLED: 'text-bg-danger',
   COMPLETED: 'text-bg-secondary',
+}
+
+/**
+ * Some backend versions return status directly; if it is missing we derive a
+ * sensible display state from the booking dates.
+ */
+export function resolveBookingStatus(booking) {
+  if (!booking) return 'PENDING'
+  if (booking.status) return booking.status
+  const today = toDateInputValue(new Date())
+  if (booking.checkOut && booking.checkOut <= today) return 'COMPLETED'
+  if (
+    booking.checkIn &&
+    booking.checkOut &&
+    booking.checkIn <= today &&
+    booking.checkOut > today
+  ) {
+    return 'CONFIRMED'
+  }
+  return 'PENDING'
 }
 
 export function bookingStatusClass(status) {
@@ -22,7 +46,8 @@ export function nightsBetween(checkIn, checkOut) {
 }
 
 export function canGuestCancel(booking) {
-  if (!booking || !['PENDING', 'CONFIRMED'].includes(booking.status)) {
+  const status = resolveBookingStatus(booking)
+  if (!booking || !['PENDING', 'CONFIRMED'].includes(status)) {
     return false
   }
   const today = toDateInputValue(new Date())

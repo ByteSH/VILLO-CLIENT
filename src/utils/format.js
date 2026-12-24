@@ -1,3 +1,7 @@
+﻿/*
+ * Formatting helpers for INR currency, dates and yyyy-mm-dd input values.
+ */
+
 const inr = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',

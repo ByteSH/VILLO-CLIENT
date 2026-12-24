@@ -1,3 +1,7 @@
+﻿/*
+ * Shared Axios instance (baseURL /api, 10s timeout) with a request interceptor that attaches the stored Bearer token.
+ */
+
 import axios from 'axios'
 
 export const TOKEN_STORAGE_KEY = 'villo_access_token'

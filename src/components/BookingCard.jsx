@@ -1,15 +1,25 @@
+﻿/*
+ * Booking summary card with status badge, stay details and role-based actions (cancel/confirm/reject).
+ */
+
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cancelBooking, decideHostBooking } from '../api/bookings'
 import { getApiErrorMessage } from '../utils/errors'
 import { formatINR, formatLocalDate } from '../utils/format'
-import { bookingStatusClass, canGuestCancel, nightsBetween } from '../utils/booking'
+import {
+  bookingStatusClass,
+  canGuestCancel,
+  nightsBetween,
+  resolveBookingStatus,
+} from '../utils/booking'
 
 export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
 
   const nights = nightsBetween(booking.checkIn, booking.checkOut)
+  const status = resolveBookingStatus(booking)
 
   async function handleCancel() {
     if (!window.confirm('Cancel this booking?')) return
@@ -25,17 +35,17 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
     }
   }
 
-  async function handleDecision(status) {
+  async function handleDecision(targetStatus) {
     if (
-      status === 'CANCELLED' &&
+      targetStatus === 'CANCELLED' &&
       !window.confirm('Reject this booking request?')
     ) {
       return
     }
-    setBusy(status)
+    setBusy(targetStatus)
     setError(null)
     try {
-      const updated = await decideHostBooking(booking.id, status)
+      const updated = await decideHostBooking(booking.id, targetStatus)
       onUpdated?.(updated)
     } catch (err) {
       setError(getApiErrorMessage(err, 'Could not update booking.'))
@@ -45,16 +55,16 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
   }
 
   const showGuestCancel = mode === 'guest' && canGuestCancel(booking)
-  const showHostDecision = mode === 'host' && booking.status === 'PENDING'
+  const showHostDecision = mode === 'host' && status === 'PENDING'
 
   return (
     <article
       className={`card booking-card h-100 booking-card--${String(
-        booking.status || '',
+        status,
       ).toLowerCase()}`}
     >
       <div className="card-body d-flex flex-column">
-        <div className="d-flex align-items-start justify-content-between gap-2 mb-1">
+        <div className="booking-head">
           <h2 className="booking-property-title mb-0">
             <Link
               to={`/property/${booking.propertyId}`}
@@ -65,10 +75,10 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           </h2>
           <span
             className={`badge booking-status-badge ${bookingStatusClass(
-              booking.status,
+              status,
             )}`}
           >
-            {booking.status}
+            {status}
           </span>
         </div>
 
@@ -76,7 +86,7 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           <span>Booking #{booking.id}</span>
           {mode === 'host' && (
             <>
-              <span aria-hidden="true">•</span>
+              <span aria-hidden="true">â€¢</span>
               <span>Guest: {booking.guestName}</span>
             </>
           )}
@@ -101,7 +111,7 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           </div>
         </div>
 
-        <div className="d-flex align-items-end justify-content-between gap-3 mt-auto mb-2">
+        <div className="booking-price-row mt-auto mb-2">
           <div>
             <span className="text-muted small">
               {nights} {nights === 1 ? 'night' : 'nights'}
@@ -139,15 +149,6 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
             )}
             {busy === 'cancel' ? 'Cancelling...' : 'Cancel booking'}
           </button>
-        )}
-
-        {mode === 'guest' && booking.status === 'COMPLETED' && (
-          <Link
-            to={`/bookings/${booking.id}`}
-            className="btn btn-sm btn-success book-btn w-100"
-          >
-            Review stay
-          </Link>
         )}
 
         {showHostDecision && (

@@ -1,3 +1,7 @@
+﻿/*
+ * Auth React context and useAuth hook.
+ */
+
 import { createContext, useContext } from 'react'
 
 export const AuthContext = createContext(null)

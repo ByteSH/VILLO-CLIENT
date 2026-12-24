@@ -1,3 +1,7 @@
+﻿/*
+ * App shell: sticky navbar with auth controls and the route table. Protected routes use RequireAuth (logged-in) and HostOnly (HOST role).
+ */
+
 import { Link, Route, Routes } from 'react-router-dom'
 import PropertyListPage from './pages/PropertyListPage'
 import PropertyDetailPage from './pages/PropertyDetailPage'
@@ -8,10 +12,7 @@ import HostPropertyFormPage from './pages/HostPropertyFormPage'
 import HostBookingsPage from './pages/HostBookingsPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import BookingDetailPage from './pages/BookingDetailPage'
-import MyReviewsPage from './pages/MyReviewsPage'
-import AdminDashboardPage from './pages/AdminDashboardPage'
 import HostOnly from './components/HostOnly'
-import AdminOnly from './components/AdminOnly'
 import RequireAuth from './components/RequireAuth'
 import { useAuth } from './context/auth'
 import './App.css'
@@ -61,11 +62,6 @@ function NavAuth() {
           Host
         </Link>
       )}
-      {user.role === 'ADMIN' && (
-        <Link to="/admin" className="btn btn-sm btn-outline-success book-btn">
-          Admin
-        </Link>
-      )}
       <div className="nav-user">
         <span className="nav-avatar" aria-hidden="true">
           {user.name?.charAt(0)?.toUpperCase() || 'U'}
@@ -95,9 +91,6 @@ export default function App() {
             VILLO
           </Link>
           <div className="d-flex align-items-center gap-3">
-            <span className="villo-tagline d-none d-lg-inline">
-              Village stays across India
-            </span>
             <NavAuth />
           </div>
         </div>
@@ -121,14 +114,6 @@ export default function App() {
           element={
             <RequireAuth>
               <BookingDetailPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/reviews"
-          element={
-            <RequireAuth>
-              <MyReviewsPage />
             </RequireAuth>
           }
         />
@@ -162,14 +147,6 @@ export default function App() {
             <HostOnly>
               <HostPropertyFormPage />
             </HostOnly>
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <AdminOnly>
-              <AdminDashboardPage />
-            </AdminOnly>
           }
         />
         <Route path="*" element={<NotFoundPage />} />

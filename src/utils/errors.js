@@ -1,3 +1,7 @@
+﻿/*
+ * Extracts a user-friendly message from API/Axios errors.
+ */
+
 export function getApiErrorMessage(error, fallback = 'Something went wrong.') {
   const data = error?.response?.data
   if (data?.details && typeof data.details === 'object') {

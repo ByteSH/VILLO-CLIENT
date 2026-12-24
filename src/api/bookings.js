@@ -1,3 +1,7 @@
+﻿/*
+ * Booking API helpers for guests (create/list/detail/cancel) and hosts (list requests/confirm or reject).
+ */
+
 import client from './client'
 
 export async function createBooking({ propertyId, checkIn, checkOut, guests }) {

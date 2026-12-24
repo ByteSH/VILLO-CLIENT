@@ -1,3 +1,7 @@
+﻿/*
+ * Host property APIs: list own properties, create/update, and upload/delete/set-cover images.
+ */
+
 import client from './client'
 
 export async function getHostProperties({ signal } = {}) {
@@ -12,11 +16,6 @@ export async function createProperty(payload) {
 
 export async function updateProperty(id, payload) {
   const { data } = await client.put(`/properties/${id}`, payload)
-  return data
-}
-
-export async function updatePropertyStatus(id, status) {
-  const { data } = await client.patch(`/properties/${id}/status`, { status })
   return data
 }
 

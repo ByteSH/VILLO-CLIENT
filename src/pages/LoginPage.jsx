@@ -1,3 +1,7 @@
+﻿/*
+ * Login page (/login): phone number -> OTP request -> OTP verification.
+ */
+
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { requestLoginOtp } from '../api/auth'
@@ -59,7 +63,7 @@ export default function LoginPage() {
       <div className="auth-card">
         <h1 className="auth-title">Welcome back</h1>
         <p className="auth-subtitle">
-          Login with your mobile number — we will send you a one-time
+          Login with your mobile number â€” we will send you a one-time
           password.
         </p>
 

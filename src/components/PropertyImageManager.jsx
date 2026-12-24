@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+﻿/*
+ * Host photo manager for uploading, deleting and choosing the cover image (max 10 images, 5 MB each).
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   deletePropertyImage,
   setPropertyCoverImage,
@@ -13,9 +17,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024
 export default function PropertyImageManager({ property, onPropertyChange }) {
   const fileInputRef = useRef(null)
   const [images, setImages] = useState([])
-  const [loadingImages, setLoadingImages] = useState(
-    property.status === 'ACTIVE',
-  )
+  const [loadingImages, setLoadingImages] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [selectedFile, setSelectedFile] = useState(null)
@@ -25,9 +27,8 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
   const [notice, setNotice] = useState(null)
 
   useEffect(() => {
-    if (property.status !== 'ACTIVE') return
-
     const controller = new AbortController()
+
     getProperty(property.id, { signal: controller.signal })
       .then((data) => {
         setImages(Array.isArray(data.images) ? data.images : [])
@@ -40,13 +41,13 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
       })
 
     return () => controller.abort()
-  }, [property.id, property.status, reloadKey])
+  }, [property.id, reloadKey])
 
-  function handleRetryImages() {
+  const handleRetryImages = useCallback(() => {
     setLoadingImages(true)
     setLoadError(null)
     setReloadKey((key) => key + 1)
-  }
+  }, [])
 
   function handleFileChange(event) {
     setSelectedFile(event.target.files?.[0] || null)
@@ -141,10 +142,6 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
     }
   }
 
-  const showStandaloneCover =
-    !loadingImages &&
-    property.coverImage &&
-    !images.some((image) => image.url === property.coverImage)
   const isBusy = uploading || busyImageId !== null
 
   return (
@@ -193,7 +190,7 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
         </button>
       </div>
       <p className="image-note mt-2 mb-0">
-        JPEG, PNG or WEBP · max 5 MB. The first photo becomes the cover; up to
+        JPEG, PNG or WEBP Â· max 5 MB. The first photo becomes the cover; up to
         10 images per property.
       </p>
 
@@ -225,7 +222,7 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
 
       {!loadingImages && !loadError && (
         <>
-          {(images.length > 0 || showStandaloneCover) && (
+          {images.length > 0 ? (
             <div className="image-grid mt-3">
               {images.map((image) => (
                 <div
@@ -262,31 +259,11 @@ export default function PropertyImageManager({ property, onPropertyChange }) {
                   </div>
                 </div>
               ))}
-
-              {showStandaloneCover && (
-                <div className="image-tile is-cover">
-                  <div className="image-tile-media">
-                    <img src={property.coverImage} alt="Current cover" />
-                    <span className="badge text-bg-success image-cover-badge">
-                      Cover
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
-          )}
-
-          {images.length === 0 && !showStandaloneCover && (
+          ) : (
             <p className="image-note mt-3 mb-0">
               No photos yet. Upload a cover photo to make your listing stand
               out.
-            </p>
-          )}
-
-          {property.status !== 'ACTIVE' && (
-            <p className="image-note mt-3 mb-0">
-              Publish this property to load and manage all of its existing
-              photos.
             </p>
           )}
         </>

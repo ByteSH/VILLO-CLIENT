@@ -1,3 +1,7 @@
+﻿/*
+ * Route guard requiring a logged-in user; redirects to /login and remembers the original route.
+ */
+
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/auth'
 

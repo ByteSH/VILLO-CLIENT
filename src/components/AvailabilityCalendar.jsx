@@ -1,17 +1,31 @@
+﻿/*
+ * Two-week availability grid for property cards (Mon-Sun x 14 days). Green = available, red = booked, muted = past, sky ring = today.
+ */
+
 import { useMemo } from 'react'
-import { getTwoWeekDays } from '../utils/calendar'
+import { getTwoWeekDays, WEEKDAY_LABELS } from '../utils/calendar'
 import { formatLocalDate } from '../utils/format'
 
-export default function AvailabilityCalendar({ bookedDates }) {
+export default function AvailabilityCalendar({
+  bookedDates,
+  weekOffset = 0,
+}) {
   const weeks = useMemo(() => {
-    const days = getTwoWeekDays(bookedDates)
+    const days = getTwoWeekDays(bookedDates, weekOffset)
     return [days.slice(0, 7), days.slice(7, 14)]
-  }, [bookedDates])
+  }, [bookedDates, weekOffset])
+
+  const todayWeekday =
+    weekOffset === 0
+      ? weeks[0].find((day) => day.isToday)?.weekday || null
+      : null
 
   return (
     <div className="card-calendar">
       <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <span className="calendar-title">Next 2 weeks</span>
+        <span className="calendar-title">
+          {weekOffset === 0 ? 'Next 2 weeks' : 'Upcoming weeks'}
+        </span>
         <span className="calendar-legend">
           <span className="legend-item">
             <span className="legend-dot is-available" aria-hidden="true" />
@@ -22,6 +36,19 @@ export default function AvailabilityCalendar({ bookedDates }) {
             Booked
           </span>
         </span>
+      </div>
+
+      <div className="calendar-weekdays" aria-hidden="true">
+        {WEEKDAY_LABELS.map((label) => (
+          <span
+            key={label}
+            className={`calendar-weekday ${
+              label === todayWeekday ? 'is-today' : ''
+            }`}
+          >
+            {label}
+          </span>
+        ))}
       </div>
 
       {weeks.map((week, weekIndex) => (
@@ -46,9 +73,8 @@ export default function AvailabilityCalendar({ bookedDates }) {
                 className={`calendar-day is-${status}${
                   day.isToday ? ' is-today' : ''
                 }`}
-                title={`${day.weekday}, ${dateText} — ${statusLabel}`}
+                title={`${day.weekday}, ${dateText} â€” ${statusLabel}`}
               >
-                <span className="calendar-weekday">{day.weekday}</span>
                 <span
                   className="calendar-dot"
                   aria-label={`${day.weekday}, ${dateText}: ${statusLabel}`}

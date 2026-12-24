@@ -1,3 +1,7 @@
+﻿/*
+ * Create/edit property form (/host/properties/new and /:id/edit) with validation, plus photo manager on edit.
+ */
+
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -7,7 +11,6 @@ import {
 } from '../api/host'
 import { getApiErrorMessage } from '../utils/errors'
 import PropertyImageManager from '../components/PropertyImageManager'
-import PropertyStatusActions from '../components/PropertyStatusActions'
 
 const EMPTY_FORM = {
   title: '',
@@ -104,10 +107,9 @@ function PropertyForm({ id }) {
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(
     isEdit && location.state?.justCreated
-      ? 'Property created as DRAFT. Add photos and publish it when ready.'
+      ? 'Property created successfully. Add a few photos to bring it to life.'
       : null,
   )
-  const [statusError, setStatusError] = useState(null)
 
   useEffect(() => {
     if (!isEdit) return
@@ -152,12 +154,6 @@ function PropertyForm({ id }) {
       [name]: type === 'checkbox' ? checked : value,
     }))
     setError(null)
-  }
-
-  function handleStatusUpdated(updated) {
-    setProperty((previous) => ({ ...previous, ...updated }))
-    setStatusError(null)
-    setNotice(`Status changed to ${updated.status}.`)
   }
 
   async function handleSubmit(event) {
@@ -258,47 +254,30 @@ function PropertyForm({ id }) {
           </button>
         </div>
         <Link to="/host" className="back-link">
-          ← Back to dashboard
+          â† Back to dashboard
         </Link>
       </main>
     )
   }
 
   return (
-    <main className="container py-4 py-md-5 host-page">
+    <main className="container page-shell host-page">
       <Link to="/host" className="back-link d-inline-flex mb-3">
-        ← Back to dashboard
+        â† Back to dashboard
       </Link>
 
       <div className="host-header">
         <div>
+          <span className="villo-eyebrow">Host space</span>
           <h1 className="villo-heading mb-1">
             {isEdit ? 'Edit property' : 'Add a new property'}
           </h1>
           <p className="text-muted mb-0">
             {isEdit
-              ? `Update details, photos and status for "${property.title}".`
-              : 'Save the basic details first — you can add photos and publish right after.'}
+              ? `Update details and photos for "${property.title}".`
+              : 'Save the basic details first â€” you can add photos right after.'}
           </p>
         </div>
-        {isEdit && property && (
-          <div className="d-flex flex-column align-items-start align-items-md-end gap-2">
-            <span
-              className={`badge ${
-                property.status === 'ACTIVE'
-                  ? 'text-bg-success'
-                  : 'text-bg-danger'
-              }`}
-            >
-              {property.status}
-            </span>
-            <PropertyStatusActions
-              property={property}
-              onUpdated={handleStatusUpdated}
-              onError={setStatusError}
-            />
-          </div>
-        )}
       </div>
 
       {notice && (
@@ -306,16 +285,11 @@ function PropertyForm({ id }) {
           {notice}
         </div>
       )}
-      {statusError && (
-        <div className="alert alert-danger small py-2" role="alert">
-          {statusError}
-        </div>
-      )}
 
       {isEdit && property && (
         <div className="mb-4">
           <PropertyImageManager
-            key={`${property.id}-${property.status}`}
+            key={property.id}
             property={property}
             onPropertyChange={(patch) =>
               setProperty((previous) => ({ ...previous, ...patch }))
@@ -437,7 +411,7 @@ function PropertyForm({ id }) {
                 htmlFor="pricePerNight"
                 className="form-label small fw-semibold"
               >
-                Price per night (₹) *
+                Price per night (â‚¹) *
               </label>
               <input
                 id="pricePerNight"
