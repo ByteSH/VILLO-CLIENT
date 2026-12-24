@@ -183,3 +183,7 @@ src/
 ## Related Repository
 
 Backend (Spring Boot + MySQL): [ByteSH/VILLO](https://github.com/ByteSH/VILLO)
+
+## Documentation
+
+- [Application & API Guide](docs/APP_API_GUIDE.md) — how the frontend is structured, where each feature lives, every backend API used, and which backend APIs are not used yet.
