@@ -2,6 +2,7 @@
  * App shell: sticky navbar with auth controls and the route table. Protected routes use RequireAuth (logged-in) and HostOnly (HOST role).
  */
 
+import { useEffect, useRef, useState } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import PropertyListPage from './pages/PropertyListPage'
 import PropertyDetailPage from './pages/PropertyDetailPage'
@@ -31,6 +32,124 @@ function NotFoundPage() {
   )
 }
 
+function UserMenu({ user, logout }) {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handlePointerDown(event) {
+      if (!menuRef.current?.contains(event.target)) setOpen(false)
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  const initial = user.name?.charAt(0)?.toUpperCase() || 'U'
+
+  return (
+    <div className="user-menu" ref={menuRef}>
+      <button
+        type="button"
+        className={`user-menu-btn ${open ? 'is-open' : ''}`}
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <span className="user-menu-avatar" aria-hidden="true">
+          {initial}
+        </span>
+        <span className="user-menu-label">My Bookings</span>
+        <span className="user-menu-caret" aria-hidden="true">
+          ▾
+        </span>
+      </button>
+
+      {open && (
+        <div className="user-menu-panel" role="menu">
+          <div className="user-menu-head">
+            <span className="user-menu-head-avatar" aria-hidden="true">
+              {initial}
+            </span>
+            <div className="user-menu-head-text">
+              <span className="user-menu-name">{user.name || 'User'}</span>
+              <span className="user-menu-meta">
+                {user.role === 'HOST' ? 'Host account' : 'Guest account'}
+                {user.phone ? ` · ${user.phone}` : ''}
+              </span>
+            </div>
+          </div>
+
+          <div className="user-menu-divider" />
+
+          <Link
+            to="/bookings"
+            className="user-menu-item"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+          >
+            <span className="user-menu-item-icon" aria-hidden="true">
+              🧳
+            </span>
+            My Bookings
+          </Link>
+
+          {user.role === 'HOST' && (
+            <>
+              <Link
+                to="/host"
+                className="user-menu-item"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+              >
+                <span className="user-menu-item-icon" aria-hidden="true">
+                  🏠
+                </span>
+                Host Dashboard
+              </Link>
+              <Link
+                to="/host/bookings"
+                className="user-menu-item"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+              >
+                <span className="user-menu-item-icon" aria-hidden="true">
+                  📋
+                </span>
+                Booking Requests
+              </Link>
+            </>
+          )}
+
+          <div className="user-menu-divider" />
+
+          <button
+            type="button"
+            className="user-menu-item user-menu-logout"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              logout()
+            }}
+          >
+            <span className="user-menu-item-icon" aria-hidden="true">
+              ⎋
+            </span>
+            Logout
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function NavAuth() {
   const { user, initializing, logout } = useAuth()
 
@@ -39,47 +158,17 @@ function NavAuth() {
   if (!user) {
     return (
       <div className="nav-auth">
-        <Link to="/login" className="btn btn-sm btn-outline-success book-btn">
+        <Link to="/login" className="btn btn-sm btn-outline-success book-btn nav-login-btn">
           Login
         </Link>
-        <Link to="/register" className="btn btn-sm btn-success book-btn">
+        <Link to="/register" className="btn btn-sm btn-success book-btn nav-register-btn">
           Register
         </Link>
       </div>
     )
   }
 
-  return (
-    <div className="nav-auth">
-      <Link
-        to="/bookings"
-        className="btn btn-sm btn-outline-secondary book-btn"
-      >
-        Bookings
-      </Link>
-      {user.role === 'HOST' && (
-        <Link to="/host" className="btn btn-sm btn-outline-success book-btn">
-          Host
-        </Link>
-      )}
-      <div className="nav-user">
-        <span className="nav-avatar" aria-hidden="true">
-          {user.name?.charAt(0)?.toUpperCase() || 'U'}
-        </span>
-        <span className="nav-user-name d-none d-sm-inline">{user.name}</span>
-        <span className="badge text-bg-light border role-badge d-none d-md-inline">
-          {user.role}
-        </span>
-      </div>
-      <button
-        type="button"
-        className="btn btn-sm btn-outline-secondary book-btn"
-        onClick={logout}
-      >
-        Logout
-      </button>
-    </div>
-  )
+  return <UserMenu user={user} logout={logout} />
 }
 
 export default function App() {
