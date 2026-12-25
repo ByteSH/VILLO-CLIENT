@@ -118,7 +118,7 @@ export default function HostBookingsCalendar({ bookings = [] }) {
     })
   }
 
-  function goToToday() {
+  function goToCurrentMonth() {
     setViewMonth(getCurrentMonth())
   }
 
@@ -130,9 +130,9 @@ export default function HostBookingsCalendar({ bookings = [] }) {
     <section className="host-cal-card" aria-label="Month-wise booking calendar">
       <div className="host-cal-head">
         <div>
-          <h2 className="host-cal-title">Date-wise availability</h2>
+          <h2 className="host-cal-title">Availability calendar</h2>
           <p className="host-cal-subtitle mb-0">
-            Month view of available, pending and booked dates.
+            Month-wise view of available, pending and booked dates.
           </p>
         </div>
         <div className="host-cal-controls">
@@ -179,15 +179,19 @@ export default function HostBookingsCalendar({ bookings = [] }) {
                 ›
               </button>
             </div>
-            {!isCurrentMonth && (
-              <button
-                type="button"
-                className="host-cal-today-btn"
-                onClick={goToToday}
-              >
-                Today
-              </button>
-            )}
+            <button
+              type="button"
+              className="host-cal-reset-btn"
+              onClick={goToCurrentMonth}
+              disabled={isCurrentMonth}
+              title={
+                isCurrentMonth
+                  ? 'Already viewing the current month'
+                  : 'Back to current month'
+              }
+            >
+              <span aria-hidden="true">↺</span> Back to current month
+            </button>
           </div>
 
           <div className="host-cal-weekdays" aria-hidden="true">
@@ -248,6 +252,10 @@ export default function HostBookingsCalendar({ bookings = [] }) {
             <span className="host-cal-legend-item">
               <span className="host-cal-dot is-booked" aria-hidden="true" />
               Booked / Confirmed
+            </span>
+            <span className="host-cal-legend-item">
+              <span className="host-cal-dot is-today" aria-hidden="true" />
+              Today
             </span>
           </div>
 

@@ -94,8 +94,12 @@ export default function HostBookingsPage() {
   }, [])
 
   const counts = useMemo(() => getBookingStatusCounts(bookings), [bookings])
+  const isCalendarView = activeTab === 'CALENDAR'
   const visibleBookings = useMemo(
-    () => sortByCheckIn(filterBookingsByStatus(bookings, activeTab)),
+    () =>
+      activeTab === 'CALENDAR'
+        ? []
+        : sortByCheckIn(filterBookingsByStatus(bookings, activeTab)),
     [bookings, activeTab],
   )
   const emptyState = HOST_EMPTY_STATES[activeTab] || HOST_EMPTY_STATES.ALL
@@ -163,21 +167,24 @@ export default function HostBookingsPage() {
               counts={counts}
               totalCount={bookings.length}
               onChange={setActiveTab}
+              showCalendar
             />
-            <span className="host-bookings-sort-hint">
-              <span aria-hidden="true">↑</span> Sorted by check-in · earliest
-              first
-            </span>
+            {!isCalendarView && (
+              <span className="host-bookings-sort-hint">
+                <span aria-hidden="true">↑</span> Sorted by check-in · earliest
+                first
+              </span>
+            )}
           </div>
-
-          <HostBookingsCalendar bookings={bookings} />
 
           <div
             id="booking-tabpanel"
             role="tabpanel"
             aria-labelledby={`booking-tab-${activeTab.toLowerCase()}`}
           >
-            {visibleBookings.length === 0 ? (
+            {isCalendarView ? (
+              <HostBookingsCalendar bookings={bookings} />
+            ) : visibleBookings.length === 0 ? (
               <div className="state-box text-center py-5 px-3">
                 <h2 className="villo-heading mb-2">{emptyState.title}</h2>
                 <p className="text-muted mb-4">{emptyState.text}</p>
