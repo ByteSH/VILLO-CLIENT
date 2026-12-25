@@ -11,6 +11,13 @@ export const BOOKING_STATUS_CLASS = {
   COMPLETED: 'text-bg-secondary',
 }
 
+export const BOOKING_STATUS_COUNTS = {
+  PENDING: 0,
+  CONFIRMED: 0,
+  COMPLETED: 0,
+  CANCELLED: 0,
+}
+
 /**
  * Some backend versions return status directly; if it is missing we derive a
  * sensible display state from the booking dates.
@@ -33,6 +40,25 @@ export function resolveBookingStatus(booking) {
 
 export function bookingStatusClass(status) {
   return BOOKING_STATUS_CLASS[status] || 'text-bg-light border'
+}
+
+export function getBookingStatusCounts(bookings) {
+  return (Array.isArray(bookings) ? bookings : []).reduce(
+    (counts, booking) => {
+      const status = resolveBookingStatus(booking)
+      if (status in counts) counts[status] += 1
+      return counts
+    },
+    { ...BOOKING_STATUS_COUNTS },
+  )
+}
+
+export function filterBookingsByStatus(bookings, status) {
+  if (!Array.isArray(bookings)) return []
+  if (status === 'ALL') return bookings
+  return bookings.filter(
+    (booking) => resolveBookingStatus(booking) === status,
+  )
 }
 
 export function nightsBetween(checkIn, checkOut) {

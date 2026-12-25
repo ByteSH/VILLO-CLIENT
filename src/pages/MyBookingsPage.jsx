@@ -1,12 +1,41 @@
 ﻿/*
- * My bookings page (/bookings) listing the logged-in user's bookings with status badges.
+ * My bookings page (/bookings) listing the logged-in user's bookings with status tabs.
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { getMyBookings } from '../api/bookings'
 import { getApiErrorMessage } from '../utils/errors'
+import {
+  filterBookingsByStatus,
+  getBookingStatusCounts,
+  resolveBookingStatus,
+} from '../utils/booking'
 import BookingCard from '../components/BookingCard'
+import BookingStatusTabs from '../components/BookingStatusTabs'
+
+const GUEST_EMPTY_STATES = {
+  ALL: {
+    title: 'No bookings yet',
+    text: 'Find a village stay and send your first booking request.',
+  },
+  PENDING: {
+    title: 'No pending requests',
+    text: 'Your booking requests waiting for host confirmation will appear here.',
+  },
+  CONFIRMED: {
+    title: 'No confirmed stays',
+    text: 'Stays your host has confirmed will appear here.',
+  },
+  COMPLETED: {
+    title: 'No completed stays',
+    text: 'Stays you have finished will appear here.',
+  },
+  CANCELLED: {
+    title: 'No cancelled bookings',
+    text: 'Bookings you cancelled or the host rejected will appear here.',
+  },
+}
 
 export default function MyBookingsPage() {
   const location = useLocation()
@@ -15,6 +44,7 @@ export default function MyBookingsPage() {
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [notice, setNotice] = useState(location.state?.flash || null)
+  const [activeTab, setActiveTab] = useState('ALL')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -45,8 +75,17 @@ export default function MyBookingsPage() {
         booking.id === updated.id ? updated : booking,
       ),
     )
-    setNotice(`Booking #${updated.id} is now ${updated.status}.`)
+    setNotice(
+      `Booking #${updated.id} is now ${resolveBookingStatus(updated)}.`,
+    )
   }, [])
+
+  const counts = useMemo(() => getBookingStatusCounts(bookings), [bookings])
+  const visibleBookings = useMemo(
+    () => filterBookingsByStatus(bookings, activeTab),
+    [bookings, activeTab],
+  )
+  const emptyState = GUEST_EMPTY_STATES[activeTab] || GUEST_EMPTY_STATES.ALL
 
   return (
     <main className="container page-shell">
@@ -55,7 +94,7 @@ export default function MyBookingsPage() {
           <span className="villo-eyebrow">Your trips</span>
           <h1 className="villo-heading mb-1">My bookings</h1>
           <p className="text-muted mb-0">
-            Track your stay requests and upcoming trips.
+            Track your pending, confirmed, completed and cancelled stays.
           </p>
         </div>
         <Link to="/" className="btn btn-outline-success book-btn">
@@ -98,30 +137,53 @@ export default function MyBookingsPage() {
         </div>
       )}
 
-      {!loading && !error && bookings.length === 0 && (
-        <div className="state-box text-center py-5 px-3">
-          <h2 className="villo-heading mb-2">No bookings yet</h2>
-          <p className="text-muted mb-4">
-            Find a village stay and send your first booking request.
-          </p>
-          <Link to="/" className="btn btn-success book-btn">
-            Explore stays
-          </Link>
-        </div>
-      )}
+      {!loading && !error && (
+        <>
+          <BookingStatusTabs
+            activeTab={activeTab}
+            counts={counts}
+            totalCount={bookings.length}
+            onChange={setActiveTab}
+          />
 
-      {!loading && !error && bookings.length > 0 && (
-        <div className="row row-cols-1 row-cols-lg-2 g-3">
-          {bookings.map((booking) => (
-            <div className="col" key={booking.id}>
-              <BookingCard
-                booking={booking}
-                mode="guest"
-                onUpdated={handleUpdated}
-              />
-            </div>
-          ))}
-        </div>
+          <div
+            id="booking-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`booking-tab-${activeTab.toLowerCase()}`}
+          >
+            {visibleBookings.length === 0 ? (
+              <div className="state-box text-center py-5 px-3">
+                <h2 className="villo-heading mb-2">{emptyState.title}</h2>
+                <p className="text-muted mb-4">{emptyState.text}</p>
+                {activeTab === 'ALL' ? (
+                  <Link to="/" className="btn btn-success book-btn">
+                    Explore stays
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-outline-success book-btn"
+                    onClick={() => setActiveTab('ALL')}
+                  >
+                    View all bookings
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="row row-cols-1 row-cols-lg-2 g-3">
+                {visibleBookings.map((booking) => (
+                  <div className="col" key={booking.id}>
+                    <BookingCard
+                      booking={booking}
+                      mode="guest"
+                      onUpdated={handleUpdated}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
       )}
     </main>
   )

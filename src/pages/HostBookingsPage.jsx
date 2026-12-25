@@ -1,13 +1,41 @@
 /*
- * Host booking requests page (/host/bookings) with status counts and confirm/reject actions.
+ * Host booking requests page (/host/bookings) with status tabs and confirm/reject actions.
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getHostBookings } from '../api/bookings'
 import { getApiErrorMessage } from '../utils/errors'
-import { resolveBookingStatus } from '../utils/booking'
+import {
+  filterBookingsByStatus,
+  getBookingStatusCounts,
+  resolveBookingStatus,
+} from '../utils/booking'
 import BookingCard from '../components/BookingCard'
+import BookingStatusTabs from '../components/BookingStatusTabs'
+
+const HOST_EMPTY_STATES = {
+  ALL: {
+    title: 'No bookings yet',
+    text: 'Booking requests for your properties will appear here.',
+  },
+  PENDING: {
+    title: 'No pending requests',
+    text: 'New booking requests waiting for your confirm or reject decision will appear here.',
+  },
+  CONFIRMED: {
+    title: 'No confirmed bookings',
+    text: 'Bookings you confirm for your properties will appear here.',
+  },
+  COMPLETED: {
+    title: 'No completed stays',
+    text: 'Past stays that have finished will appear here.',
+  },
+  CANCELLED: {
+    title: 'No cancelled bookings',
+    text: 'Rejected or cancelled booking requests will appear here.',
+  },
+}
 
 export default function HostBookingsPage() {
   const [bookings, setBookings] = useState([])
@@ -15,6 +43,7 @@ export default function HostBookingsPage() {
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [notice, setNotice] = useState(null)
+  const [activeTab, setActiveTab] = useState('ALL')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -50,9 +79,12 @@ export default function HostBookingsPage() {
     )
   }, [])
 
-  const countByStatus = (target) =>
-    bookings.filter((booking) => resolveBookingStatus(booking) === target)
-      .length
+  const counts = useMemo(() => getBookingStatusCounts(bookings), [bookings])
+  const visibleBookings = useMemo(
+    () => filterBookingsByStatus(bookings, activeTab),
+    [bookings, activeTab],
+  )
+  const emptyState = HOST_EMPTY_STATES[activeTab] || HOST_EMPTY_STATES.ALL
 
   return (
     <main className="container page-shell">
@@ -65,7 +97,8 @@ export default function HostBookingsPage() {
           <span className="villo-eyebrow">Host space</span>
           <h1 className="villo-heading mb-1">Booking requests</h1>
           <p className="text-muted mb-0">
-            Confirm or reject booking requests on your properties.
+            Track pending, confirmed, completed and cancelled bookings on your
+            properties.
           </p>
         </div>
         <Link to="/host" className="btn btn-outline-success book-btn">
@@ -110,56 +143,50 @@ export default function HostBookingsPage() {
 
       {!loading && !error && (
         <>
-          <div className="host-stats">
-            <div className="host-stat host-stat--gold">
-              <div className="host-stat-label">Pending</div>
-              <div className="host-stat-value">
-                {countByStatus('PENDING')}
-              </div>
-            </div>
-            <div className="host-stat host-stat--active">
-              <div className="host-stat-label">Confirmed</div>
-              <div className="host-stat-value">
-                {countByStatus('CONFIRMED')}
-              </div>
-            </div>
-            <div className="host-stat">
-              <div className="host-stat-label">Completed</div>
-              <div className="host-stat-value">
-                {countByStatus('COMPLETED')}
-              </div>
-            </div>
-            <div className="host-stat host-stat--inactive">
-              <div className="host-stat-label">Cancelled</div>
-              <div className="host-stat-value">
-                {countByStatus('CANCELLED')}
-              </div>
-            </div>
-          </div>
+          <BookingStatusTabs
+            activeTab={activeTab}
+            counts={counts}
+            totalCount={bookings.length}
+            onChange={setActiveTab}
+          />
 
-          {bookings.length === 0 ? (
-            <div className="state-box text-center py-5 px-3">
-              <h2 className="villo-heading mb-2">No bookings yet</h2>
-              <p className="text-muted mb-4">
-                Booking requests for your properties will appear here.
-              </p>
-              <Link to="/host" className="btn btn-success book-btn">
-                Go to host dashboard
-              </Link>
-            </div>
-          ) : (
-            <div className="row row-cols-1 row-cols-lg-2 g-3">
-              {bookings.map((booking) => (
-                <div className="col" key={booking.id}>
-                  <BookingCard
-                    booking={booking}
-                    mode="host"
-                    onUpdated={handleUpdated}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          <div
+            id="booking-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`booking-tab-${activeTab.toLowerCase()}`}
+          >
+            {visibleBookings.length === 0 ? (
+              <div className="state-box text-center py-5 px-3">
+                <h2 className="villo-heading mb-2">{emptyState.title}</h2>
+                <p className="text-muted mb-4">{emptyState.text}</p>
+                {activeTab === 'ALL' ? (
+                  <Link to="/host" className="btn btn-success book-btn">
+                    Go to host dashboard
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-outline-success book-btn"
+                    onClick={() => setActiveTab('ALL')}
+                  >
+                    View all requests
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="row row-cols-1 row-cols-lg-2 g-3">
+                {visibleBookings.map((booking) => (
+                  <div className="col" key={booking.id}>
+                    <BookingCard
+                      booking={booking}
+                      mode="host"
+                      onUpdated={handleUpdated}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </>
       )}
     </main>

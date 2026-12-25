@@ -1836,6 +1836,10 @@
   border-left: 3px solid #dc6b63;
 }
 
+.booking-card--completed {
+  border-left: 3px solid #94a3b8;
+}
+
 .booking-card .card-body {
   padding: 1rem;
 }
@@ -1892,6 +1896,144 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.booking-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 1.2rem;
+  padding: 0.3rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(37, 34, 92, 0.06);
+  scrollbar-width: none;
+}
+
+.booking-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.booking-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex: 0 0 auto;
+  padding: 0.45rem 0.72rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.booking-tab:hover:not(.is-active) {
+  background: var(--green-50);
+  color: var(--green-800);
+}
+
+.booking-tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(91, 86, 232, 0.24);
+}
+
+.booking-tab-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.booking-tab--all .booking-tab-dot,
+.booking-tab--confirmed .booking-tab-dot {
+  background: var(--green-600);
+}
+
+.booking-tab--pending .booking-tab-dot {
+  background: var(--gold-500);
+}
+
+.booking-tab--completed .booking-tab-dot {
+  background: #94a3b8;
+}
+
+.booking-tab--cancelled .booking-tab-dot {
+  background: #dc6b63;
+}
+
+.booking-tab-count {
+  min-width: 1.45rem;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.63rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.booking-tab.is-active {
+  color: #fff;
+}
+
+.booking-tab.is-active .booking-tab-dot {
+  background: #fff;
+}
+
+.booking-tab.is-active .booking-tab-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.booking-tab--all.is-active,
+.booking-tab--confirmed.is-active {
+  background: linear-gradient(135deg, var(--green-700), var(--green-600));
+  box-shadow: 0 6px 15px rgba(91, 86, 232, 0.24);
+}
+
+.host-shell .booking-tab--all.is-active,
+.host-shell .booking-tab--confirmed.is-active {
+  box-shadow: 0 6px 15px rgba(15, 118, 110, 0.24);
+}
+
+.host-shell .booking-tab:focus-visible {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.26);
+}
+
+.booking-tab--pending.is-active {
+  background: linear-gradient(135deg, var(--gold-700), var(--gold-500));
+  box-shadow: 0 6px 15px rgba(183, 121, 31, 0.24);
+}
+
+.booking-tab--completed.is-active {
+  background: linear-gradient(135deg, #64748b, #94a3b8);
+  box-shadow: 0 6px 15px rgba(100, 116, 139, 0.24);
+}
+
+.booking-tab--cancelled.is-active {
+  background: linear-gradient(135deg, var(--red-700), #dc6b63);
+  box-shadow: 0 6px 15px rgba(185, 58, 51, 0.24);
+}
+
+@media (max-width: 575.98px) {
+  .booking-tabs {
+    width: 100%;
+    border-radius: 16px;
+  }
 }
 
 /* ========================================================== host pages */
