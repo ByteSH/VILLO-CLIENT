@@ -37,6 +37,19 @@ const HOST_EMPTY_STATES = {
   },
 }
 
+function sortByCheckIn(bookings) {
+  return [...bookings].sort((a, b) => {
+    const aCheckIn = a.checkIn || ''
+    const bCheckIn = b.checkIn || ''
+    if (aCheckIn && bCheckIn && aCheckIn !== bCheckIn) {
+      return aCheckIn.localeCompare(bCheckIn)
+    }
+    if (aCheckIn && !bCheckIn) return -1
+    if (!aCheckIn && bCheckIn) return 1
+    return Number(a.id || 0) - Number(b.id || 0)
+  })
+}
+
 export default function HostBookingsPage() {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -81,7 +94,7 @@ export default function HostBookingsPage() {
 
   const counts = useMemo(() => getBookingStatusCounts(bookings), [bookings])
   const visibleBookings = useMemo(
-    () => filterBookingsByStatus(bookings, activeTab),
+    () => sortByCheckIn(filterBookingsByStatus(bookings, activeTab)),
     [bookings, activeTab],
   )
   const emptyState = HOST_EMPTY_STATES[activeTab] || HOST_EMPTY_STATES.ALL
@@ -143,12 +156,18 @@ export default function HostBookingsPage() {
 
       {!loading && !error && (
         <>
-          <BookingStatusTabs
-            activeTab={activeTab}
-            counts={counts}
-            totalCount={bookings.length}
-            onChange={setActiveTab}
-          />
+          <div className="host-bookings-tabs-row">
+            <BookingStatusTabs
+              activeTab={activeTab}
+              counts={counts}
+              totalCount={bookings.length}
+              onChange={setActiveTab}
+            />
+            <span className="host-bookings-sort-hint">
+              <span aria-hidden="true">↑</span> Sorted by check-in · earliest
+              first
+            </span>
+          </div>
 
           <div
             id="booking-tabpanel"
@@ -174,7 +193,7 @@ export default function HostBookingsPage() {
                 )}
               </div>
             ) : (
-              <div className="row row-cols-1 row-cols-lg-2 g-3">
+              <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2">
                 {visibleBookings.map((booking) => (
                   <div className="col" key={booking.id}>
                     <BookingCard

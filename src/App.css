@@ -2036,6 +2036,138 @@
   }
 }
 
+.host-bookings-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.host-bookings-tabs-row .booking-tabs {
+  margin-bottom: 0;
+}
+
+.host-bookings-sort-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--green-800);
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Compact host booking cards: more requests visible per screen. */
+
+.booking-card--host {
+  border-radius: var(--radius-md);
+}
+
+.booking-card--host .card-body {
+  padding: 0.65rem 0.7rem;
+}
+
+.booking-card--host .booking-head {
+  gap: 0.4rem;
+  margin-bottom: 0.1rem;
+}
+
+.booking-card--host .booking-property-title {
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.booking-card--host .booking-status-badge {
+  padding: 0.22em 0.5em;
+  font-size: 0.54rem;
+  letter-spacing: 0.04em;
+}
+
+.booking-card--host .booking-meta--host {
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.64rem;
+  line-height: 1.35;
+}
+
+.booking-card--host .booking-dates--host {
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
+}
+
+.booking-card--host .booking-date-box {
+  gap: 0.05rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.55rem;
+}
+
+.booking-card--host .fact-label {
+  font-size: 0.5rem;
+}
+
+.booking-card--host .fact-value {
+  font-size: 0.66rem;
+}
+
+.booking-card--host .booking-date-box--checkin {
+  padding-left: 0.5rem;
+  border-color: var(--green-600);
+  background: var(--green-50);
+  box-shadow: inset 3px 0 0 var(--green-600);
+}
+
+.booking-card--host .booking-date-box--checkin .fact-label {
+  color: var(--green-800);
+  font-weight: 700;
+}
+
+.booking-card--host .booking-date-box--checkin .fact-value {
+  color: var(--green-900);
+  font-weight: 700;
+}
+
+.booking-card--host .booking-price-row--host {
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: auto;
+  margin-bottom: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--line);
+}
+
+.booking-card--host .booking-price-row--host .property-price {
+  font-size: 0.84rem;
+}
+
+.booking-card--host .booking-price-row--host .small {
+  font-size: 0.62rem !important;
+}
+
+.booking-card--host .book-btn {
+  padding: 0.28rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.66rem;
+}
+
+.booking-card--host .book-btn.btn-success {
+  box-shadow: none;
+}
+
+.booking-card--host .book-btn.btn-success:hover,
+.booking-card--host .book-btn.btn-success:focus {
+  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.22);
+}
+
+.booking-card--host .booking-actions--host {
+  gap: 0.35rem;
+}
+
 /* ========================================================== host pages */
 
 .host-page {

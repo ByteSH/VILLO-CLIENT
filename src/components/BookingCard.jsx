@@ -81,15 +81,12 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
     <article
       className={`card booking-card h-100 booking-card--${String(
         status,
-      ).toLowerCase()}`}
+      ).toLowerCase()}${isHostView ? ' booking-card--host' : ''}`}
     >
       <div className="card-body d-flex flex-column">
         <div className="booking-head">
           <h2 className="booking-property-title mb-0">
-            <Link
-              to={propertyLink}
-              className="property-title-link"
-            >
+            <Link to={propertyLink} className="property-title-link">
               {booking.propertyTitle}
             </Link>
           </h2>
@@ -102,7 +99,9 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           </span>
         </div>
 
-        <div className="booking-meta mb-3">
+        <div
+          className={isHostView ? 'booking-meta booking-meta--host' : 'booking-meta mb-3'}
+        >
           <span>Booking #{booking.id}</span>
           {mode === 'host' && (
             <>
@@ -112,8 +111,16 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           )}
         </div>
 
-        <div className="booking-dates mb-3">
-          <div className="booking-date-box">
+        <div
+          className={
+            isHostView ? 'booking-dates booking-dates--host' : 'booking-dates mb-3'
+          }
+        >
+          <div
+            className={`booking-date-box${
+              isHostView ? ' booking-date-box--checkin' : ''
+            }`}
+          >
             <span className="fact-label">Check-in</span>
             <span className="fact-value">
               {formatLocalDate(booking.checkIn)}
@@ -131,7 +138,13 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
           </div>
         </div>
 
-        <div className="booking-price-row mt-auto mb-2">
+        <div
+          className={
+            isHostView
+              ? 'booking-price-row booking-price-row--host'
+              : 'booking-price-row mt-auto mb-2'
+          }
+        >
           <div>
             <span className="text-muted small">
               {nights} {nights === 1 ? 'night' : 'nights'}
@@ -172,7 +185,11 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
         )}
 
         {showHostDecision && (
-          <div className="d-flex gap-2">
+          <div
+            className={
+              isHostView ? 'd-flex booking-actions--host' : 'd-flex gap-2'
+            }
+          >
             <button
               type="button"
               className="btn btn-sm btn-success book-btn flex-fill"
