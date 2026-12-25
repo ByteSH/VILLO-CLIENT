@@ -119,9 +119,21 @@ export default function HostBookingsPage() {
             properties.
           </p>
         </div>
-        <Link to="/host" className="btn btn-outline-success book-btn">
-          My properties
-        </Link>
+        <div className="d-flex flex-wrap gap-2">
+          <Link to="/host" className="btn btn-outline-success book-btn">
+            My properties
+          </Link>
+          <button
+            type="button"
+            className={`btn book-btn ${
+              isCalendarView ? 'btn-success' : 'btn-outline-success'
+            }`}
+            onClick={() => setActiveTab('CALENDAR')}
+            aria-pressed={isCalendarView}
+          >
+            <span aria-hidden="true">▦</span> Calendar
+          </button>
+        </div>
       </div>
 
       {notice && (
