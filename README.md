@@ -58,7 +58,7 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 - **Property dossier** (`/host/properties/:id`) — read-only host detail view with description, facts, owner card, image grid, booked dates (next 90 days) and listing dates. No booking calendar/form or Book Property button.
 - **Create & edit property** (`/host/properties/new`, `/host/properties/:id/edit`) — details form with validation.
 - **Photo management** — upload JPEG/PNG/WEBP (max 5 MB, up to 10 images), delete photos, set cover photo.
-- **Booking requests** (`/host/bookings`, `/host/bookings/:id`) — status tabs (`All`, `Pending`, `Confirmed`, `Completed`, `Cancelled`) with counts and **Confirm** / **Reject** for `PENDING` requests; compact cards sorted by check-in (earliest first) with check-in highlighted. Details stay inside the host shell.
+- **Booking requests** (`/host/bookings`, `/host/bookings/:id`) — status tabs (`All`, `Pending`, `Confirmed`, `Completed`, `Cancelled`) with counts, **date-wise month calendar** (green = available, yellow = pending, red = booked/confirmed; property filter + month navigation + monthly counts) and **Confirm** / **Reject** for `PENDING` requests; compact cards sorted by check-in (earliest first) with check-in highlighted. Details stay inside the host shell.
 - **Host restrictions** — all `/host/**` routes and backend `/api/host/**` APIs are HOST-only (guests get "Host account required" / `403`). Host accounts cannot book or switch to guest; guest routes redirect HOST users into the host workspace, and host booking cards/property links stay under `/host`. Owner/host browse responses intentionally omit the host's phone number.
 
 > **Note:** In dev mode the backend returns `devOtp` in the OTP response, so the OTP screen shows it with a **Fill OTP** shortcut. Seeded HOST accounts: `9876543210`, `9876543211`; GUEST: `9876543212`–`9876543214`.
@@ -160,6 +160,7 @@ src/
 │   ├── BookingCalendar.jsx    # Month calendar, range picker, clear-dates
 │   ├── BookingCard.jsx        # Booking summary with cancel/confirm/reject actions
 │   ├── BookingStatusTabs.jsx  # All/Pending/Confirmed/Completed/Cancelled tabs
+│   ├── HostBookingsCalendar.jsx # Month-wise availability/pending/booked calendar
 │   ├── FilterBar.jsx          # Villa search + city multi-select + Filters button
 │   ├── FilterDrawer.jsx       # Right-side drawer: budget, guests, Pool/Turf
 │   ├── HostLayout.jsx         # Owner shell (teal header/nav, avatar details menu, no guest switch)

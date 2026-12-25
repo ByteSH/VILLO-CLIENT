@@ -13,6 +13,7 @@ import {
 } from '../utils/booking'
 import BookingCard from '../components/BookingCard'
 import BookingStatusTabs from '../components/BookingStatusTabs'
+import HostBookingsCalendar from '../components/HostBookingsCalendar'
 
 const HOST_EMPTY_STATES = {
   ALL: {
@@ -168,6 +169,8 @@ export default function HostBookingsPage() {
               first
             </span>
           </div>
+
+          <HostBookingsCalendar bookings={bookings} />
 
           <div
             id="booking-tabpanel"
