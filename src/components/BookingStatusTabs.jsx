@@ -1,7 +1,6 @@
 /*
  * Status tabs shared by host booking requests and guest "My bookings".
  * Keeps each status (Pending, Confirmed, Completed, Cancelled) separate with counts.
- * Hosts can optionally add a Calendar view tab.
  */
 
 import { useRef } from 'react'
@@ -14,34 +13,33 @@ const BOOKING_STATUS_TABS = [
   { key: 'CANCELLED', label: 'Cancelled' },
 ]
 
-const CALENDAR_TAB = { key: 'CALENDAR', label: 'Calendar' }
-
 export default function BookingStatusTabs({
   activeTab,
   counts,
   totalCount,
   onChange,
-  showCalendar = false,
 }) {
   const tabRefs = useRef({})
-  const tabs = showCalendar
-    ? [...BOOKING_STATUS_TABS, CALENDAR_TAB]
-    : BOOKING_STATUS_TABS
+  const hasActiveStatusTab = BOOKING_STATUS_TABS.some(
+    (tab) => tab.key === activeTab,
+  )
 
   function handleKeyDown(event, index) {
     let nextIndex = null
     if (event.key === 'ArrowRight') {
-      nextIndex = (index + 1) % tabs.length
+      nextIndex = (index + 1) % BOOKING_STATUS_TABS.length
     } else if (event.key === 'ArrowLeft') {
-      nextIndex = (index - 1 + tabs.length) % tabs.length
+      nextIndex =
+        (index - 1 + BOOKING_STATUS_TABS.length) %
+        BOOKING_STATUS_TABS.length
     } else if (event.key === 'Home') {
       nextIndex = 0
     } else if (event.key === 'End') {
-      nextIndex = tabs.length - 1
+      nextIndex = BOOKING_STATUS_TABS.length - 1
     }
     if (nextIndex == null) return
     event.preventDefault()
-    const nextTab = tabs[nextIndex]
+    const nextTab = BOOKING_STATUS_TABS[nextIndex]
     onChange(nextTab.key)
     tabRefs.current[nextTab.key]?.focus()
   }
@@ -50,11 +48,10 @@ export default function BookingStatusTabs({
     <div
       className="booking-tabs"
       role="tablist"
-      aria-label={showCalendar ? 'Booking views' : 'Filter bookings by status'}
+      aria-label="Filter bookings by status"
     >
-      {tabs.map((tab, index) => {
+      {BOOKING_STATUS_TABS.map((tab, index) => {
         const isActive = activeTab === tab.key
-        const isCalendar = tab.key === 'CALENDAR'
         const count = tab.key === 'ALL' ? totalCount : counts[tab.key] || 0
         const tabId = `booking-tab-${tab.key.toLowerCase()}`
 
@@ -69,7 +66,7 @@ export default function BookingStatusTabs({
             role="tab"
             aria-selected={isActive}
             aria-controls="booking-tabpanel"
-            tabIndex={isActive ? 0 : -1}
+            tabIndex={isActive || (!hasActiveStatusTab && index === 0) ? 0 : -1}
             className={`booking-tab booking-tab--${tab.key.toLowerCase()}${
               isActive ? ' is-active' : ''
             }`}
@@ -78,9 +75,7 @@ export default function BookingStatusTabs({
           >
             <span className="booking-tab-dot" aria-hidden="true" />
             <span className="booking-tab-label">{tab.label}</span>
-            {!isCalendar && (
-              <span className="booking-tab-count">{count}</span>
-            )}
+            <span className="booking-tab-count">{count}</span>
           </button>
         )
       })}

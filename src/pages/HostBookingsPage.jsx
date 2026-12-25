@@ -128,7 +128,11 @@ export default function HostBookingsPage() {
             className={`btn book-btn ${
               isCalendarView ? 'btn-success' : 'btn-outline-success'
             }`}
-            onClick={() => setActiveTab('CALENDAR')}
+            onClick={() =>
+              setActiveTab((current) =>
+                current === 'CALENDAR' ? 'ALL' : 'CALENDAR',
+              )
+            }
             aria-pressed={isCalendarView}
           >
             <span aria-hidden="true">▦</span> Calendar
@@ -179,7 +183,6 @@ export default function HostBookingsPage() {
               counts={counts}
               totalCount={bookings.length}
               onChange={setActiveTab}
-              showCalendar
             />
             {!isCalendarView && (
               <span className="host-bookings-sort-hint">

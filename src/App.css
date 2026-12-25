@@ -1962,11 +1962,6 @@
   background: var(--green-600);
 }
 
-.booking-tab--calendar .booking-tab-dot {
-  border-radius: 2px;
-  background: var(--green-600);
-}
-
 .booking-tab--pending .booking-tab-dot {
   background: var(--gold-500);
 }
@@ -2005,15 +2000,13 @@
 }
 
 .booking-tab--all.is-active,
-.booking-tab--confirmed.is-active,
-.booking-tab--calendar.is-active {
+.booking-tab--confirmed.is-active {
   background: linear-gradient(135deg, var(--green-700), var(--green-600));
   box-shadow: 0 6px 15px rgba(91, 86, 232, 0.24);
 }
 
 .host-shell .booking-tab--all.is-active,
-.host-shell .booking-tab--confirmed.is-active,
-.host-shell .booking-tab--calendar.is-active {
+.host-shell .booking-tab--confirmed.is-active {
   box-shadow: 0 6px 15px rgba(15, 118, 110, 0.24);
 }
 
