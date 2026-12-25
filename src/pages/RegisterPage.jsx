@@ -39,13 +39,10 @@ export default function RegisterPage() {
   }
 
   if (user) {
-    const target =
-      from && from !== '/'
-        ? from
-        : user.role === 'HOST'
-          ? '/host'
-          : '/'
-    return <Navigate to={target} replace />
+    if (user.role === 'HOST') {
+      return <Navigate to={from.startsWith('/host') ? from : '/host'} replace />
+    }
+    return <Navigate to={from} replace />
   }
 
   async function handleSubmit(event) {

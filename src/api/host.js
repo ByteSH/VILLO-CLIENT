@@ -9,6 +9,17 @@ export async function getHostProperties({ signal } = {}) {
   return data
 }
 
+/* Host-only browse: all properties with owner details (read-only; no booking). */
+export async function getAllHostBrowseProperties({ signal } = {}) {
+  const { data } = await client.get('/host/properties-all', { signal })
+  return data
+}
+
+export async function getHostBrowseProperty(id, { signal } = {}) {
+  const { data } = await client.get(`/host/properties-all/${id}`, { signal })
+  return data
+}
+
 export async function createProperty(payload) {
   const { data } = await client.post('/properties', payload)
   return data

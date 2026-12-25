@@ -1,6 +1,6 @@
 # VILLO Client — Application & API Guide
 
-This document explains how the VILLO React frontend is put together, where each feature lives, and how it maps to the current backend contract (19 endpoints).
+This document explains how the VILLO React frontend is put together, where each feature lives, and how it maps to the current backend contract (21 endpoints).
 
 ---
 
@@ -12,6 +12,7 @@ This document explains how the VILLO React frontend is put together, where each 
 | Frontend | React 19 + Vite 8, React Router 7, Axios, Bootstrap 5 + custom CSS |
 | Backend | Spring Boot at `http://localhost:8080` (dev proxy `/api` in `vite.config.js`) |
 | Auth | Phone + OTP → JWT. Phone is the only identity (no username/email/password) |
+| Role restrictions | `/api/host/**` is HOST-only (GUEST gets 403). All `/host/**` routes use `HostOnly`; `GuestOnly` redirects HOST accounts away from guest pages. Hosts can never book or switch to guest. |
 | Token storage | `localStorage` key `villo_access_token`; Axios request interceptor adds `Authorization: Bearer <token>` |
 | 401 handling | `src/api/client.js` response interceptor clears token and redirects to `/login` |
 | Roles | `GUEST` and `HOST` only. Registration is GUEST-only; HOST accounts are created by the VILLO team. |
@@ -25,18 +26,24 @@ This document explains how the VILLO React frontend is put together, where each 
 ```
 Browser
   └─ App.jsx (guest navbar/routes; owner routes use HostLayout header)
-       ├─ /                      PropertyListPage (home, guest)
+       ├─ /                      PropertyListPage (GUEST/logged-out; HOST → /host)
        │     ├─ FilterBar (villa search, city dropdown, Filters button)
        │     ├─ FilterDrawer (max budget, max guests, Pool/Turf checkboxes)
        │     ├─ PropertyCard → AvailabilityCalendar (2-week dots)
        │     ├─ QueriesModal (POST /api/queries → success animation)
-       │     └─ "Switch to Host" button (HOST users only)
-       ├─ /property/:id          PropertyDetailPage
+       │     └─ GuestOnly (HOST users are redirected, no guest UI access)
+       ├─ /property/:id          PropertyDetailPage (GUEST/logged-out; HOST → /host/properties/:id)
        │     ├─ PropertyGallery (arrows + thumbnails)
        │     └─ AvailabilityPanel (calendar + dates + client-side preview + Book Property)
        ├─ /login, /register      Phone + OTP; Owner login mode; OwnerRequestModal
-       ├─ /bookings, /bookings/:id   MyBookingsPage, BookingDetailPage
-       └─ /host...               HostLayout (teal owner shell) + host pages
+       ├─ /bookings, /bookings/:id   MyBookingsPage, BookingDetailPage (GUEST; HOST → host shell)
+       └─ /host...               HostLayout (teal owner shell, avatar details menu) + host pages
+             ├─ /host            HostPropertiesPage (my properties)
+             ├─ /host/bookings   HostBookingsPage
+             ├─ /host/bookings/:id  BookingDetailPage (inside host shell)
+             ├─ /host/properties HostAllPropertiesPage (all properties, read-only)
+             ├─ /host/properties/:id  HostBrowseDetailPage (host dossier, read-only)
+             └─ /host/properties/new, /:id/edit  HostPropertyFormPage
 ```
 
 ---
@@ -45,14 +52,17 @@ Browser
 
 | Route | File | What happens |
 |---|---|---|
-| `/` | `src/pages/PropertyListPage.jsx` | Fetches properties via `GET /api/properties`. Search by title, city multi-select, week-range navigator, Filters drawer, Queries modal. HOST users see **Switch to Host**. All filtering is client-side. |
-| `/property/:id` | `src/pages/PropertyDetailPage.jsx` | Fetches one property (images, 90-day `bookedDates`, description, facts). No host section. Compact layout with booking sidebar. |
-| `/login` | `src/pages/LoginPage.jsx` | Phone → `POST /api/auth/login` → `OtpForm` → `POST /api/auth/login/verify`. Works for GUEST and existing HOST accounts. "Login as Owner" switches helper text (same endpoint); "Request for Owner / Create Owner Account" opens `OwnerRequestModal`. HOST lands on `/host`, GUEST on `/` (or `from` path). |
-| `/register` | `src/pages/RegisterPage.jsx` | Name + Phone only (role always GUEST) → `POST /api/auth/register` → OTP verification. Helper text + "Request for Owner / Host" and "Owner Login" actions. |
-| `/bookings` | `src/pages/MyBookingsPage.jsx` | Logged-in user's bookings with status badges; guest cancel via `BookingCard`. |
-| `/bookings/:id` | `src/pages/BookingDetailPage.jsx` | Booking detail + price summary + cancel action. |
-| `/host` | `src/pages/HostPropertiesPage.jsx` | Owner dashboard (HOST only, wrapped in `HostLayout`). |
-| `/host/bookings` | `src/pages/HostBookingsPage.jsx` | Owner booking requests with confirm/reject. |
+| `/` | `src/pages/PropertyListPage.jsx` | Fetches properties via `GET /api/properties`. Search by title, city multi-select, week-range navigator, Filters drawer, Queries modal. Guest/Logged-out only — HOST users are redirected to `/host` (no Switch to Host button). All filtering is client-side. |
+| `/property/:id` | `src/pages/PropertyDetailPage.jsx` | Fetches one property (images, 90-day `bookedDates`, description, facts). No host section. Compact layout with booking sidebar. HOST users are redirected to `/host/properties/:id` so they never see booking controls. |
+| `/login` | `src/pages/LoginPage.jsx` | Phone → `POST /api/auth/login` → `OtpForm` → `POST /api/auth/login/verify`. Works for GUEST and existing HOST accounts. "Login as Owner" switches helper text (same endpoint); "Request for Owner / Create Owner Account" opens `OwnerRequestModal`. HOST lands on `/host` (or host `from` path), GUEST on `/` (or `from` path). |
+| `/register` | `src/pages/RegisterPage.jsx` | Name + Phone only (role always GUEST) → `POST /api/auth/register` → OTP verification. Helper text + "Request for Owner / Host" and "Owner Login" actions. Logged-in HOST redirects to `/host`. |
+| `/bookings` | `src/pages/MyBookingsPage.jsx` | Logged-in guest's bookings with status badges; guest cancel via `BookingCard`. HOST users redirect to `/host` (hosts cannot book). |
+| `/bookings/:id` | `src/pages/BookingDetailPage.jsx` | Guest booking detail + price summary + cancel action. Logged-out → `/login`; HOST → `/host/bookings/:id`. |
+| `/host` | `src/pages/HostPropertiesPage.jsx` | Owner dashboard (HOST only, wrapped in `HostLayout`) with host's own properties and edit links. |
+| `/host/bookings` | `src/pages/HostBookingsPage.jsx` | Owner booking requests with confirm/reject. Host cards link to host-shell routes. |
+| `/host/bookings/:id` | `src/pages/BookingDetailPage.jsx` | Host booking request detail inside `HostLayout` (role-aware back/property links, no guest cancel). |
+| `/host/properties` | `src/pages/HostAllPropertiesPage.jsx` | All properties browse for HOST accounts (`GET /api/host/properties-all`): host-themed read-only directory with owner details, search, no booking buttons. |
+| `/host/properties/:id` | `src/pages/HostBrowseDetailPage.jsx` | Host property dossier (`GET /api/host/properties-all/{id}`): read-only description, facts, owner card, images, 90-day booked dates and listing dates. No booking calendar/form/button. |
 | `/host/properties/new` | `src/pages/HostPropertyFormPage.jsx` | Owner create property. |
 | `/host/properties/:id/edit` | `src/pages/HostPropertyFormPage.jsx` | Owner edit property + `PropertyImageManager`. |
 | `*` | `src/App.jsx` (`NotFoundPage`) | 404 state. |
@@ -61,6 +71,8 @@ Browser
 
 - `src/components/RequireAuth.jsx` — redirects logged-out users to `/login` (remembers `from`).
 - `src/components/HostOnly.jsx` — allows only HOST accounts; guests see "Host account required" and owner accounts are created by the VILLO team.
+- `GuestOnly` (in `src/App.jsx`) — HOST accounts are redirected from guest routes: `/` → `/host`, `/property/:id` → `/host/properties/:id`, `/bookings` → `/host`. Booking detail redirects HOST from `/bookings/:id` to `/host/bookings/:id`.
+- Backend mirrors these restrictions: `SecurityConfig` requires HOST role for `/api/host/**` (guests get `403 You do not have permission to perform this action`).
 
 ---
 
@@ -79,10 +91,12 @@ Browser
 | Property gallery | `src/components/PropertyGallery.jsx` | Main image with prev/next arrows + thumbnails; image-failure fallback. |
 | Booking calendar | `src/components/BookingCalendar.jsx` | Month dropdown + arrows; green/red/gold states; disables booked nights; rejects ranges spanning booked nights; same-day deselect; ✕ clear dates. |
 | Booking sidebar | `src/components/AvailabilityPanel.jsx` | Price, guest cap, calendar, date inputs. **Client-side validation** (`checkIn >= today`, `checkOut > checkIn`, no booked nights in range) + **estimated total preview** (`pricePerNight × nights`). **Book Property** calls `POST /api/bookings` directly (`guests: 1`) — no availability API call. Handles 400/401/404/409 inline + toast. |
-| My bookings / booking card | `src/pages/MyBookingsPage.jsx`, `src/components/BookingCard.jsx`, `src/utils/booking.js` | Status badges + date-derived fallback; cancel; host confirm/reject; toasts. |
-| Booking detail | `src/pages/BookingDetailPage.jsx` | Stay details + cancel for eligible future bookings. |
+| My bookings / booking card | `src/pages/MyBookingsPage.jsx`, `src/components/BookingCard.jsx`, `src/utils/booking.js` | Status badges + date-derived fallback; cancel; host confirm/reject; toasts. Host-mode cards link to `/host/properties/:id` and `/host/bookings/:id`. |
+| Booking detail | `src/pages/BookingDetailPage.jsx` | Stay details + cancel for eligible future guest bookings; role-aware links/status text; host request detail renders at `/host/bookings/:id` inside `HostLayout`. |
 | Queries modal | `src/components/QueriesModal.jsx`, `src/api/queries.js` | Home `Queries` button opens modal with a support card; click sends `POST /api/queries` with `{ queryType: "CONTACT_SUPPORT" }` (no phone in body) + Bearer token; animated success state "Your request has been sent to our team". Logged-out click shows login hint. |
-| Owner/Host workspace | `src/components/HostLayout.jsx`, `HostPropertiesPage.jsx`, `HostBookingsPage.jsx`, `HostPropertyFormPage.jsx`, `PropertyImageManager.jsx`, `api/host.js` | Separate teal shell + owner nav (My Properties, Booking Requests, Add Property, Switch to Guest, Logout). Host routes keep working. |
+| Owner/Host workspace | `src/components/HostLayout.jsx`, `HostPropertiesPage.jsx`, `HostBookingsPage.jsx`, `HostPropertyFormPage.jsx`, `PropertyImageManager.jsx`, `api/host.js` | Separate teal shell + owner nav (My Properties, Booking Requests, Add Property, Properties). Top-right circular owner avatar opens owner details (name + phone from `/api/auth/me`) and Logout. No Switch to Guest, no booking actions. |
+| Host all-properties browse | `src/pages/HostAllPropertiesPage.jsx`, `src/api/host.js` | `GET /api/host/properties-all` — read-only host directory of every property: cover, listing id, title, location/address, price, capacity/facts, Pool/Turf, host `{id, name, joinedAt}` (no phone), listed/updated dates, search. No Book Property button. |
+| Host property dossier | `src/pages/HostBrowseDetailPage.jsx`, `src/api/host.js` | `GET /api/host/properties-all/{id}` — read-only host detail: image grid, description, facts, owner card, listed/updated dates and booked dates (next 90 days). No booking calendar/form/button. |
 | Toast notifications | `src/context/ToastProvider.jsx`, `src/context/toast.js` | Top-right auto-dismissing success/error messages for booking, cancel, host actions, images, queries, owner request. |
 | Theme / styling | `src/index.css`, `src/App.css` | Global tokens in `index.css`; guest + `.host-shell` styles in `App.css`. |
 
@@ -102,6 +116,7 @@ Browser
    - 409 → inline "Selected dates are not available" message + error toast (backend re-validates overlaps).
    - 400 / 401 / 404 → readable error from `getApiErrorMessage`.
 5. Guest can cancel via `PATCH /api/bookings/{id}/cancel` (My Bookings card or booking detail page).
+6. **HOST restrictions:** hosts never see booking UI — `/`, `/property/:id` and `/bookings*` redirect HOST accounts into the host shell, and host browse pages have no Book Property controls. Backend booking API still validates ownership/dates.
 
 ---
 
@@ -121,9 +136,14 @@ Browser
 **Login as Owner:**
 - Same phone + OTP flow (`POST /api/auth/login` → `verify`). Only the page helper text changes; after verify, `user.role === 'HOST'` routes to `/host`.
 
+**Host restrictions (backend + frontend):**
+- `/api/host/**` requires HOST role (`SecurityConfig`); GUEST tokens receive `403`, no token `401`. All `/host/**` routes are guarded by `HostOnly` and wrapped in `HostLayout`.
+- HOST accounts cannot switch to guest or book: guest routes redirect into host pages (`/` → `/host`, `/property/:id` → `/host/properties/:id`, `/bookings` → `/host`, `/bookings/:id` → `/host/bookings/:id`). The host shell has no Switch to Guest / Book Property controls.
+- Host browse APIs return `host { id, name, joinedAt }` only — host phone is hidden by the backend. The owner's own phone in the host avatar menu comes from `GET /api/auth/me`.
+
 ---
 
-## 6. Backend API usage map (19 endpoints)
+## 6. Backend API usage map (21 endpoints)
 
 | # | Backend endpoint | Frontend helper | Called from | Auth | Notes |
 |---|---|---|---|---|---|
@@ -146,21 +166,25 @@ Browser
 | 17 | `GET /api/host/bookings` | `bookings.js` → `getHostBookings()` | `HostBookingsPage` | HOST | |
 | 18 | `PATCH /api/host/bookings/{id}/confirm` | `bookings.js` → `decideHostBooking(id, status)` | `BookingCard` (HostBookingsPage) | HOST | `CONFIRMED` or `CANCELLED`. |
 | 19 | `POST /api/queries` | `queries.js` → `createQuery({ queryType })` | `QueriesModal`, `OwnerRequestModal` (logged-in) | JWT | Body only `queryType` (`CONTACT_SUPPORT` / `OWNER_REQUEST`); phone from JWT. |
+| 20 | `GET /api/host/properties-all` | `host.js` → `getAllHostBrowseProperties()` | `HostAllPropertiesPage` | HOST | All properties (not only own) with `host { id, name, joinedAt }`, `coverImage`, listing/update dates. `403` GUEST. |
+| 21 | `GET /api/host/properties-all/{id}` | `host.js` → `getHostBrowseProperty(id)` | `HostBrowseDetailPage` | HOST | Any property with `host`, `images[]`, `bookedDates[]` (next 90 days), full facts/dates. `403` GUEST, `404` unknown id. |
 
 ### Removed from backend — never call
 
 - `GET /public/health-check`
 - `GET /api/properties/{id}/availability` — replaced by client-side validation + estimated total from `bookedDates` and `pricePerNight`.
-- `hostName` in property list and `host` object in property detail — removed from responses.
+- `hostName` in public property list and `host` object in public property detail — removed from responses. (Host-only browse APIs intentionally include `host { id, name, joinedAt }`, never phone.)
+- `host` phone in host browse responses — removed by backend; current user's phone comes only from `GET /api/auth/me`.
 - `role` in `POST /api/auth/register` — removed; registration always creates GUEST.
 - Reviews, Admin and property status endpoints (already removed earlier).
 
 ### Unused / partial frontend details
 
 - `GET /api/properties?city=` is supported by backend but frontend filters cities locally from the fetched list.
-- Detail `createdAt`/`updatedAt` are not shown.
+- Public detail `createdAt`/`updatedAt` are not shown in the guest UI; host browse pages do display listing/update dates.
 - `POST /api/queries` owner request note is not stored by backend yet; `src/api/owner.js` stub is used for logged-out owner requests until a public endpoint exists.
 - Guest booking UI has no guests selector (uses `guests: 1`), per earlier product decision.
+- Host browse pages are read-only; no booking actions exist for hosts.
 
 ---
 

@@ -47,14 +47,6 @@ export default function HostPropertiesPage() {
             Manage listings, photos and booking requests.
           </p>
         </div>
-        <div className="d-flex flex-wrap gap-2">
-          <Link to="/host/bookings" className="btn btn-outline-success book-btn">
-            Booking requests
-          </Link>
-          <Link to="/host/properties/new" className="btn btn-success book-btn">
-            + Add property
-          </Link>
-        </div>
       </div>
 
       {loading && (

@@ -29,7 +29,7 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 - **Queries button** — opens a modal with a card-style button ("Click here to connect with our support team"). Clicking the card sends `POST /api/queries` with `{ queryType: "CONTACT_SUPPORT" }` (Bearer token; phone comes from JWT) and shows an animated success state. Logged-out users see a login hint.
 - **Week-range navigator** — shifts every card's two-week availability (green = available, red = booked, muted = past, ring = today) client-side within the 30-day `bookedDates` window.
 - **Property cards** — cover image, title, location, guest capacity, Pool/Turf chips, two-week availability, price per night and **Book Property**. No host name is shown.
-- **HOST accounts** see a **Switch to Host** button to jump into the owner workspace.
+- **HOST accounts** never see the guest booking UI — `/` redirects them to the owner workspace (`/host`). Hosts have no booking or switch-to-guest controls.
 - Loading, empty, error + retry states, result count pill, and empty-filter state with Clear filters.
 
 ### Property detail (`/property/:id`)
@@ -48,15 +48,18 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 - **Guest-only registration** (`/register`) — Name + Phone only (role is always GUEST). No role dropdown.
 - **Owner request modal** — from Login/Register: Name, Phone, optional note. Logged-in users record an `OWNER_REQUEST` via `POST /api/queries`; logged-out users use the isolated stub `src/api/owner.js` (`requestOwnerAccount`) until the backend adds a public owner-request endpoint (see TODO in that file).
 - JWT stored in `localStorage` (`villo_access_token`); Axios attaches `Authorization: Bearer`; 401 responses clear the token and redirect to `/login`.
-- Route guards: `RequireAuth` (logged-in) and `HostOnly` (HOST role, with "Host account required" message for guests).
+- Route guards: `RequireAuth` (logged-in), `HostOnly` (HOST role, with "Host account required" message for guests) and `GuestOnly` (redirects HOST accounts away from guest pages into the host shell; `/property/:id` maps to `/host/properties/:id`).
 
 ### Owner / Host workspace (`/host...`)
 
-- Separate **teal host shell** (`HostLayout`) with nav: My Properties, Booking Requests, Add Property, **Switch to Guest**, Logout.
-- **My properties** (`/host`) — host's properties with edit links.
+- Separate **teal host shell** (`HostLayout`) with nav: My Properties, Booking Requests, Add Property, **Properties**. Top-right shows a circular owner avatar; clicking it opens owner details (name + phone) and **Logout**. There is no Switch to Guest or booking action for hosts.
+- **My properties** (`/host`) — host's own properties with edit links.
+- **All properties** (`/host/properties`) — read-only host directory of every property with owner details (name, host since; phone is hidden by the backend). Distinct host-themed UI with search; no booking buttons.
+- **Property dossier** (`/host/properties/:id`) — read-only host detail view with description, facts, owner card, image grid, booked dates (next 90 days) and listing dates. No booking calendar/form or Book Property button.
 - **Create & edit property** (`/host/properties/new`, `/host/properties/:id/edit`) — details form with validation.
 - **Photo management** — upload JPEG/PNG/WEBP (max 5 MB, up to 10 images), delete photos, set cover photo.
-- **Booking requests** (`/host/bookings`) — status counts and **Confirm** / **Reject** for `PENDING` requests.
+- **Booking requests** (`/host/bookings`, `/host/bookings/:id`) — status counts and **Confirm** / **Reject** for `PENDING` requests; details stay inside the host shell.
+- **Host restrictions** — all `/host/**` routes and backend `/api/host/**` APIs are HOST-only (guests get "Host account required" / `403`). Host accounts cannot book or switch to guest; guest routes redirect HOST users into the host workspace, and host booking cards/property links stay under `/host`. Owner/host browse responses intentionally omit the host's phone number.
 
 > **Note:** In dev mode the backend returns `devOtp` in the OTP response, so the OTP screen shows it with a **Fill OTP** shortcut. Seeded HOST accounts: `9876543210`, `9876543211`; GUEST: `9876543212`–`9876543214`.
 
@@ -68,14 +71,17 @@ React frontend for **VILLO**, a village house booking platform for rural India. 
 | `/property/:id` | Property detail, availability calendar, booking |
 | `/login` | Phone + OTP login (Guest/Owner) |
 | `/register` | Guest registration with OTP verification |
-| `/bookings` | My bookings (logged-in users) |
-| `/bookings/:id` | Booking detail + cancel |
-| `/host` | Owner dashboard (HOST only) |
+| `/bookings` | My bookings (GUEST only; hosts are redirected) |
+| `/bookings/:id` | Booking detail + cancel (hosts redirect to `/host/bookings/:id`) |
+| `/host` | Owner dashboard — host's own properties (HOST only) |
 | `/host/bookings` | Booking requests on the host's properties |
+| `/host/bookings/:id` | Host booking request detail (inside host shell) |
+| `/host/properties` | All properties browse with owner details (HOST only, read-only) |
+| `/host/properties/:id` | Host property dossier (HOST only, read-only, no booking) |
 | `/host/properties/new` | Create a new property |
 | `/host/properties/:id/edit` | Edit property details and photos |
 
-## Backend API (19 endpoints)
+## Backend API (21 endpoints)
 
 The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In development, Vite proxies `/api` requests to it (see `vite.config.js`). Override the proxy target with `VITE_API_PROXY`.
 
@@ -90,6 +96,8 @@ The app expects the VILLO Spring Boot backend at `http://localhost:8080`. In dev
 | POST | `/api/properties` | Create property (HOST) |
 | PUT | `/api/properties/{id}` | Update own property (HOST) |
 | GET | `/api/host/properties` | Host's own properties (HOST) |
+| GET | `/api/host/properties-all` | All properties with host details `{ id, name, joinedAt }` (HOST) |
+| GET | `/api/host/properties-all/{id}` | Any property with host details, images and 90-day `bookedDates` (HOST) |
 | POST | `/api/properties/{id}/images` | Upload property image (multipart `file`) |
 | DELETE | `/api/properties/{id}/images/{imageId}` | Delete property image |
 | PATCH | `/api/properties/{id}/images/{imageId}/cover` | Set cover image |
@@ -105,7 +113,9 @@ Not used by the frontend:
 
 - `GET /api/properties?city=` query param — city filtering is done client-side.
 - `GET /public/health-check` and `GET /api/properties/{id}/availability` were **removed from backend** and are not called; date availability and price preview are computed locally from `bookedDates` + `pricePerNight`.
-- `hostName` (list), `host` object (detail) are no longer part of the response and are not used.
+- `hostName` (list), `host` object (detail) are no longer part of the public responses and are not used.
+- Host browse APIs are restricted to HOST role (`/api/host/**`); guest tokens get `403`. Host browse host details omit `phone` — the owner's own phone in the avatar menu comes from `GET /api/auth/me`.
+- HOST accounts never get booking UI or guest routes; only guests book. Public `GET /api/properties/**` is used by guest pages only.
 
 ## Getting Started
 
@@ -140,7 +150,7 @@ src/
 │   ├── client.js              # Axios instance, Bearer token + 401 redirect interceptor
 │   ├── auth.js                # Guest register, OTP request/verify, /me
 │   ├── bookings.js            # Booking create/list/detail/cancel/host decision
-│   ├── host.js                # Host properties + image APIs
+│   ├── host.js                # Host own properties, host browse (all/detail) + image APIs
 │   ├── properties.js          # Property list/detail calls
 │   ├── queries.js             # Support/owner query API
 │   └── owner.js               # Owner-request service stub (TODO for future endpoint)
@@ -151,7 +161,7 @@ src/
 │   ├── BookingCard.jsx        # Booking summary with cancel/confirm/reject actions
 │   ├── FilterBar.jsx          # Villa search + city multi-select + Filters button
 │   ├── FilterDrawer.jsx       # Right-side drawer: budget, guests, Pool/Turf
-│   ├── HostLayout.jsx         # Owner shell (teal header/nav + Switch to Guest)
+│   ├── HostLayout.jsx         # Owner shell (teal header/nav, avatar details menu, no guest switch)
 │   ├── HostOnly.jsx           # Route guard for HOST-only pages
 │   ├── OtpForm.jsx            # Shared OTP entry + resend + dev OTP helper
 │   ├── OwnerRequestModal.jsx  # Owner/Host account request form
@@ -166,8 +176,10 @@ src/
 │   ├── ToastProvider.jsx      # Toast stack provider
 │   └── toast.js               # ToastContext + useToast hook
 ├── pages/
-│   ├── BookingDetailPage.jsx  # /bookings/:id
+│   ├── BookingDetailPage.jsx  # /bookings/:id (guest) + /host/bookings/:id (host)
+│   ├── HostAllPropertiesPage.jsx # /host/properties (all properties, read-only)
 │   ├── HostBookingsPage.jsx   # /host/bookings
+│   ├── HostBrowseDetailPage.jsx # /host/properties/:id (host dossier, read-only)
 │   ├── HostPropertiesPage.jsx # /host dashboard
 │   ├── HostPropertyFormPage.jsx # /host/properties/new + :id/edit
 │   ├── LoginPage.jsx          # /login (Guest/Owner phone + OTP)

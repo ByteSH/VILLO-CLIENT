@@ -3,14 +3,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { getProperties } from '../api/properties'
 import { getApiErrorMessage } from '../utils/errors'
 import PropertyCard from '../components/PropertyCard'
 import FilterBar from '../components/FilterBar'
 import FilterDrawer from '../components/FilterDrawer'
 import QueriesModal from '../components/QueriesModal'
-import { useAuth } from '../context/auth'
 import { getWeekRangeLabels, getMaxWeekOffset } from '../utils/calendar'
 
 const DEFAULT_FILTERS = {
@@ -26,7 +25,6 @@ const PRICE_STEP = 50
 
 export default function PropertyListPage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const [properties, setProperties] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -247,15 +245,6 @@ export default function PropertyListPage() {
                       properties.length === 1 ? 'stay' : 'stays'
                     }`}
               </span>
-            )}
-
-            {user?.role === 'HOST' && (
-              <Link
-                to="/host"
-                className="btn btn-sm btn-success book-btn host-switch-btn"
-              >
-                Switch to Host
-              </Link>
             )}
 
             <button

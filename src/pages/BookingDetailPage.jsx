@@ -24,6 +24,9 @@ export default function BookingDetailPage() {
 function BookingDetail({ id }) {
   const { user } = useAuth()
   const { showToast } = useToast()
+  const isHost = user?.role === 'HOST'
+  const backTo = isHost ? '/host/bookings' : '/bookings'
+  const backLabel = isHost ? 'Back to booking requests' : 'Back to my bookings'
   const [booking, setBooking] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
@@ -114,8 +117,8 @@ function BookingDetail({ id }) {
                 Try again
               </button>
             )}
-            <Link to="/bookings" className="btn btn-outline-success book-btn">
-              Back to my bookings
+            <Link to={backTo} className="btn btn-outline-success book-btn">
+              ← {backLabel}
             </Link>
           </div>
         </div>
@@ -127,11 +130,27 @@ function BookingDetail({ id }) {
   const nights = nightsBetween(booking.checkIn, booking.checkOut)
   const isGuest = user && booking.guestId === user.id
   const showCancel = isGuest && canGuestCancel(booking)
+  const propertyLink = isHost
+    ? `/host/properties/${booking.propertyId}`
+    : `/property/${booking.propertyId}`
+  const statusHint = isHost
+    ? {
+        PENDING: 'Waiting for you to confirm or reject this booking request.',
+        CONFIRMED: 'You confirmed this booking.',
+        CANCELLED: 'This booking has been cancelled.',
+        COMPLETED: 'This stay has been completed.',
+      }[status]
+    : {
+        PENDING: 'Waiting for the host to confirm your request.',
+        CONFIRMED: 'Your stay is confirmed. Have a great trip!',
+        CANCELLED: 'This booking has been cancelled.',
+        COMPLETED: 'This stay has been completed.',
+      }[status]
 
   return (
     <main className="container page-shell">
-      <Link to="/bookings" className="back-link d-inline-flex mb-3">
-        ← Back to my bookings
+      <Link to={backTo} className="back-link d-inline-flex mb-3">
+        ← {backLabel}
       </Link>
 
       <header className="detail-header mb-4">
@@ -203,18 +222,10 @@ function BookingDetail({ id }) {
         <div className="col-lg-4">
           <aside className="availability-panel">
             <h2 className="detail-section-title">Actions</h2>
-            <p className="text-muted small">
-              {status === 'PENDING' &&
-                'Waiting for the host to confirm your request.'}
-              {status === 'CONFIRMED' &&
-                'Your stay is confirmed. Have a great trip!'}
-              {status === 'CANCELLED' &&
-                'This booking has been cancelled.'}
-              {status === 'COMPLETED' && 'This stay has been completed.'}
-            </p>
+            <p className="text-muted small">{statusHint}</p>
 
             <Link
-              to={`/property/${booking.propertyId}`}
+              to={propertyLink}
               className="btn btn-outline-success book-btn w-100"
             >
               View property

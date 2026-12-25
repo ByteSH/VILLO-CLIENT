@@ -3,7 +3,14 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, Link, Route, Routes } from 'react-router-dom'
+import {
+  Navigate,
+  Route,
+  Routes,
+  Link,
+  useLocation,
+  useParams,
+} from 'react-router-dom'
 import PropertyListPage from './pages/PropertyListPage'
 import PropertyDetailPage from './pages/PropertyDetailPage'
 import LoginPage from './pages/LoginPage'
@@ -11,6 +18,8 @@ import RegisterPage from './pages/RegisterPage'
 import HostPropertiesPage from './pages/HostPropertiesPage'
 import HostPropertyFormPage from './pages/HostPropertyFormPage'
 import HostBookingsPage from './pages/HostBookingsPage'
+import HostAllPropertiesPage from './pages/HostAllPropertiesPage'
+import HostBrowseDetailPage from './pages/HostBrowseDetailPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import BookingDetailPage from './pages/BookingDetailPage'
 import HostOnly from './components/HostOnly'
@@ -31,6 +40,57 @@ function NotFoundPage() {
       </Link>
     </main>
   )
+}
+
+function AuthChecking() {
+  return (
+    <main className="container py-5">
+      <div className="state-box text-center py-5">
+        <div
+          className="spinner-border text-success"
+          role="status"
+          aria-hidden="true"
+        />
+        <p className="text-muted mt-3 mb-0">Checking your account...</p>
+      </div>
+    </main>
+  )
+}
+
+/* Guest-side routes are closed to HOST accounts — owners stay in the host shell. */
+function GuestOnly({ children }) {
+  const { user, initializing } = useAuth()
+  const location = useLocation()
+
+  if (initializing) return <AuthChecking />
+
+  if (user?.role === 'HOST') {
+    const propertyMatch = /^\/property\/([^/]+)\/?$/.exec(location.pathname)
+    return (
+      <Navigate
+        to={
+          propertyMatch ? `/host/properties/${propertyMatch[1]}` : '/host'
+        }
+        replace
+      />
+    )
+  }
+
+  return children
+}
+
+function BookingDetailRoute() {
+  const { user, initializing } = useAuth()
+  const { id } = useParams()
+
+  if (initializing) return <AuthChecking />
+  if (!user) {
+    return <Navigate to="/login" state={{ from: `/bookings/${id}` }} replace />
+  }
+  if (user.role === 'HOST') {
+    return <Navigate to={`/host/bookings/${id}`} replace />
+  }
+  return <BookingDetailPage />
 }
 
 function UserMenu({ user, logout }) {
@@ -194,26 +254,35 @@ export default function App() {
       )}
 
       <Routes>
-        <Route path="/" element={<PropertyListPage />} />
-        <Route path="/property/:id" element={<PropertyDetailPage />} />
+        <Route
+          path="/"
+          element={
+            <GuestOnly>
+              <PropertyListPage />
+            </GuestOnly>
+          }
+        />
+        <Route
+          path="/property/:id"
+          element={
+            <GuestOnly>
+              <PropertyDetailPage />
+            </GuestOnly>
+          }
+        />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route
           path="/bookings"
           element={
             <RequireAuth>
-              <MyBookingsPage />
+              <GuestOnly>
+                <MyBookingsPage />
+              </GuestOnly>
             </RequireAuth>
           }
         />
-        <Route
-          path="/bookings/:id"
-          element={
-            <RequireAuth>
-              <BookingDetailPage />
-            </RequireAuth>
-          }
-        />
+        <Route path="/bookings/:id" element={<BookingDetailRoute />} />
         <Route
           path="/host"
           element={
@@ -235,11 +304,41 @@ export default function App() {
           }
         />
         <Route
+          path="/host/bookings/:id"
+          element={
+            <HostOnly>
+              <HostLayout>
+                <BookingDetailPage />
+              </HostLayout>
+            </HostOnly>
+          }
+        />
+        <Route
+          path="/host/properties"
+          element={
+            <HostOnly>
+              <HostLayout>
+                <HostAllPropertiesPage />
+              </HostLayout>
+            </HostOnly>
+          }
+        />
+        <Route
           path="/host/properties/new"
           element={
             <HostOnly>
               <HostLayout>
                 <HostPropertyFormPage />
+              </HostLayout>
+            </HostOnly>
+          }
+        />
+        <Route
+          path="/host/properties/:id"
+          element={
+            <HostOnly>
+              <HostLayout>
+                <HostBrowseDetailPage />
               </HostLayout>
             </HostOnly>
           }

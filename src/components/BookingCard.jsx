@@ -69,6 +69,13 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
 
   const showGuestCancel = mode === 'guest' && canGuestCancel(booking)
   const showHostDecision = mode === 'host' && status === 'PENDING'
+  const isHostView = mode === 'host'
+  const propertyLink = isHostView
+    ? `/host/properties/${booking.propertyId}`
+    : `/property/${booking.propertyId}`
+  const detailsLink = isHostView
+    ? `/host/bookings/${booking.id}`
+    : `/bookings/${booking.id}`
 
   return (
     <article
@@ -80,7 +87,7 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
         <div className="booking-head">
           <h2 className="booking-property-title mb-0">
             <Link
-              to={`/property/${booking.propertyId}`}
+              to={propertyLink}
               className="property-title-link"
             >
               {booking.propertyTitle}
@@ -134,7 +141,7 @@ export default function BookingCard({ booking, mode = 'guest', onUpdated }) {
             </div>
           </div>
           <Link
-            to={`/bookings/${booking.id}`}
+            to={detailsLink}
             className="btn btn-sm btn-outline-secondary book-btn"
           >
             Details
